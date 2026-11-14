@@ -1,0 +1,57 @@
+name: Compilar APK (Godot 4.3)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar Godot y Android
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot build
+          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then echo "plantillas ya en su sitio"; fi
+          ls ~/.local/share/godot/export_templates/ || true
+          ls ~/.config/godot/ || true
+          cat ~/.config/godot/editor_settings-4*.tres 2>/dev/null | head -20 || true
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls /usr/lib/android-sdk 2>/dev/null | head || true
+          ls /usr/lib/jvm 2>/dev/null || true
+
+      - name: Llave de depuración y rutas
+        run: |
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/lib/android-sdk}}"
+          JDK="$(dirname $(dirname $(readlink -f $(which java))))"
+          cat > ~/.config/godot/editor_settings-4.3.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JDK"
+          export/android/android_sdk_path = "$SDK"
+          EOT
+          sed -i 's/^          //' ~/.config/godot/editor_settings-4.3.tres
+          cat ~/.config/godot/editor_settings-4.3.tres
+
+      - name: Importar el proyecto
+        run: godot --headless --verbose --import || true
+
+      - name: Exportar el APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          godot --headless --verbose --export-debug "Android" build/golpe.apk
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golpe-apk
+          path: build/golpe.apk

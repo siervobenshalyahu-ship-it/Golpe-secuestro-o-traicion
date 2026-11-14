@@ -1,0 +1,288 @@
+class_name Player
+extends CharacterBody3D
+## Jugador en tercera persona (cámara sobre el hombro). Todo el modelo se arma por código.
+
+signal hp_changed(hp: float, max_hp: float)
+signal damaged
+signal died
+
+const GRAVITY := 22.0
+
+var max_hp := 100.0
+var hp := 100.0
+var speed := 6.0
+var dmg_mult := 1.0
+var regen := 0.0
+var color := Color(0.8, 0.2, 0.2)
+
+var controls_enabled := false
+var alive := true
+var crouching := false
+var firing := false
+var move_input := Vector2.ZERO
+var look_delta := Vector2.ZERO
+var yaw := 0.0
+var pitch := -0.18
+
+var cam_rig: Node3D
+var pitch_node: Node3D
+var spring: SpringArm3D
+var camera: Camera3D
+var body_root: Node3D
+var muzzle: Node3D
+var flash_mesh: MeshInstance3D
+var fire_cd := 0.0
+var walk_t := 0.0
+
+
+func setup(p: Dictionary) -> void:
+	max_hp = float(p["hp"])
+	hp = max_hp
+	speed = 6.0 * float(p["speed"])
+	dmg_mult = float(p["dmg"])
+	regen = float(p.get("regen", 0.0))
+	color = p["color"]
+
+
+func _ready() -> void:
+	collision_layer = 4
+	collision_mask = 1
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.4
+	cap.height = 1.8
+	cs.shape = cap
+	cs.position = Vector3(0, 0.9, 0)
+	add_child(cs)
+	_build_body()
+	_build_camera()
+
+
+# ------------------------------------------------------------------ modelo
+func _mat(c: Color, emissive: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.85
+	if emissive > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emissive
+	return m
+
+
+func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+func _build_body() -> void:
+	body_root = Node3D.new()
+	add_child(body_root)
+	var cloth := _mat(color)
+	var dark := _mat(Color(0.12, 0.13, 0.15))
+	var skin := _mat(Color(0.75, 0.55, 0.42))
+
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.3
+	torso.height = 1.0
+	_mesh(body_root, torso, Vector3(0, 1.0, 0), cloth)
+
+	var head := SphereMesh.new()
+	head.radius = 0.2
+	head.height = 0.4
+	_mesh(body_root, head, Vector3(0, 1.72, 0), skin)
+
+	var cap := BoxMesh.new()
+	cap.size = Vector3(0.46, 0.1, 0.46)
+	_mesh(body_root, cap, Vector3(0, 1.9, 0), dark)
+
+	var leg := BoxMesh.new()
+	leg.size = Vector3(0.18, 0.75, 0.2)
+	_mesh(body_root, leg, Vector3(-0.12, 0.38, 0), dark)
+	_mesh(body_root, leg, Vector3(0.12, 0.38, 0), dark)
+
+	var gun := BoxMesh.new()
+	gun.size = Vector3(0.12, 0.14, 0.75)
+	_mesh(body_root, gun, Vector3(0.3, 1.15, -0.35), dark)
+
+	muzzle = Node3D.new()
+	muzzle.position = Vector3(0.3, 1.15, -0.78)
+	body_root.add_child(muzzle)
+
+	var fm := SphereMesh.new()
+	fm.radius = 0.1
+	fm.height = 0.2
+	flash_mesh = _mesh(body_root, fm, Vector3(0.3, 1.15, -0.85), _mat(Color(1.0, 0.85, 0.3), 5.0))
+	flash_mesh.visible = false
+
+
+func _build_camera() -> void:
+	cam_rig = Node3D.new()
+	add_child(cam_rig)
+	pitch_node = Node3D.new()
+	pitch_node.position = Vector3(0.55, 1.6, 0)
+	cam_rig.add_child(pitch_node)
+	spring = SpringArm3D.new()
+	spring.spring_length = 3.6
+	spring.margin = 0.25
+	spring.collision_mask = 1
+	pitch_node.add_child(spring)
+	spring.add_excluded_object(get_rid())
+	camera = Camera3D.new()
+	camera.fov = 70.0
+	camera.far = 220.0
+	spring.add_child(camera)
+	camera.current = true
+
+
+# ------------------------------------------------------------------ control
+func set_crouch(v: bool) -> void:
+	crouching = v
+	body_root.scale = Vector3(1.0, 0.7 if v else 1.0, 1.0)
+	pitch_node.position.y = 1.2 if v else 1.6
+
+
+func _physics_process(delta: float) -> void:
+	if not alive:
+		return
+	var mv: Vector2 = move_input if controls_enabled else Vector2.ZERO
+	if controls_enabled:
+		yaw -= look_delta.x * 0.0038
+		pitch = clampf(pitch - look_delta.y * 0.0038, -0.9, 0.55)
+	look_delta = Vector2.ZERO
+	cam_rig.rotation.y = yaw
+	pitch_node.rotation.x = pitch
+
+	var dir: Vector3 = Vector3(mv.x, 0.0, mv.y).rotated(Vector3.UP, yaw)
+	var spd: float = speed * (0.5 if crouching else 1.0)
+	velocity.x = dir.x * spd
+	velocity.z = dir.z * spd
+	if is_on_floor():
+		velocity.y = 0.0
+	else:
+		velocity.y -= GRAVITY * delta
+	move_and_slide()
+
+	var face_yaw: float = yaw
+	if dir.length() > 0.1 and not firing:
+		face_yaw = atan2(-dir.x, -dir.z)
+	body_root.rotation.y = lerp_angle(body_root.rotation.y, face_yaw, 12.0 * delta)
+
+	if dir.length() > 0.1:
+		walk_t += delta * (6.0 if crouching else 10.0)
+		body_root.position.y = absf(sin(walk_t)) * 0.05
+	else:
+		body_root.position.y = 0.0
+
+	if crouching and regen > 0.0 and hp < max_hp:
+		heal(regen * delta)
+
+
+func _process(delta: float) -> void:
+	fire_cd -= delta
+	if controls_enabled and alive and firing and fire_cd <= 0.0:
+		fire_cd = 0.16
+		_shoot()
+
+
+func _shoot() -> void:
+	var origin: Vector3 = camera.global_position
+	var dir: Vector3 = -camera.global_transform.basis.z
+	# Asistencia de apuntado: engancha al enemigo más cercano a la mira (~9 grados).
+	var best: Node3D = null
+	var best_ang := 0.16
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var n3 := e as Node3D
+		if n3 == null:
+			continue
+		var to: Vector3 = n3.global_position - origin
+		var ang: float = dir.angle_to(to)
+		if ang < best_ang:
+			best_ang = ang
+			best = n3
+	if best != null:
+		dir = (best.global_position - origin).normalized()
+
+	var far: Vector3 = origin + dir * 90.0
+	var q := PhysicsRayQueryParameters3D.create(origin, far, 3)
+	q.collide_with_areas = true
+	q.collide_with_bodies = true
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	var end: Vector3 = far
+	if not hit.is_empty():
+		end = hit["position"]
+		var c = hit["collider"]
+		if c != null and c.has_method("take_damage"):
+			c.take_damage(12.0 * dmg_mult)
+		_spark(end)
+	_tracer(muzzle.global_position, end)
+
+	flash_mesh.visible = true
+	var tw := flash_mesh.create_tween()
+	tw.tween_interval(0.04)
+	tw.tween_callback(func(): flash_mesh.visible = false)
+
+
+func _tracer(a: Vector3, b: Vector3) -> void:
+	var dist: float = a.distance_to(b)
+	if dist < 0.5:
+		return
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.04, 0.04, dist)
+	m.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.9, 0.4)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mat
+	get_parent().add_child(m)
+	m.global_position = (a + b) * 0.5
+	var up: Vector3 = Vector3.UP
+	if absf((b - a).normalized().y) > 0.99:
+		up = Vector3.RIGHT
+	m.look_at(b, up)
+	var tw := m.create_tween()
+	tw.tween_interval(0.05)
+	tw.tween_callback(m.queue_free)
+
+
+func _spark(pos: Vector3) -> void:
+	var m := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.14
+	sm.height = 0.28
+	m.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.7, 0.2)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mat
+	get_parent().add_child(m)
+	m.global_position = pos
+	var tw := m.create_tween()
+	tw.tween_interval(0.12)
+	tw.tween_callback(m.queue_free)
+
+
+# ------------------------------------------------------------------ vida
+func take_damage(amount: float) -> void:
+	if not alive:
+		return
+	var a: float = amount * (0.5 if crouching else 1.0)
+	hp = maxf(hp - a, 0.0)
+	hp_changed.emit(hp, max_hp)
+	damaged.emit()
+	if hp <= 0.0:
+		alive = false
+		firing = false
+		body_root.rotation.z = PI * 0.5
+		body_root.position.y = 0.3
+		died.emit()
+
+
+func heal(a: float) -> void:
+	hp = minf(hp + a, max_hp)
+	hp_changed.emit(hp, max_hp)
