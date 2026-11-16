@@ -14,6 +14,8 @@ var speed := 6.0
 var dmg_mult := 1.0
 var regen := 0.0
 var color := Color(0.8, 0.2, 0.2)
+var role := ""
+var emp_cd := 0.0
 
 var controls_enabled := false
 var alive := true
@@ -42,6 +44,7 @@ func setup(p: Dictionary) -> void:
 	dmg_mult = float(p["dmg"])
 	regen = float(p.get("regen", 0.0))
 	color = p["color"]
+	role = str(p.get("role", ""))
 
 
 func _ready() -> void:
@@ -84,39 +87,99 @@ func _build_body() -> void:
 	add_child(body_root)
 	var cloth := _mat(color)
 	var dark := _mat(Color(0.12, 0.13, 0.15))
+	var vest := _mat(Color(0.18, 0.2, 0.22))
 	var skin := _mat(Color(0.75, 0.55, 0.42))
+	var boot := _mat(Color(0.05, 0.05, 0.06))
+	var metal := _mat(Color(0.1, 0.1, 0.12))
+	metal.metallic = 0.6
 
+	# Torso, chaleco y mochila
 	var torso := CapsuleMesh.new()
 	torso.radius = 0.3
 	torso.height = 1.0
 	_mesh(body_root, torso, Vector3(0, 1.0, 0), cloth)
+	var chaleco := BoxMesh.new()
+	chaleco.size = Vector3(0.66, 0.55, 0.42)
+	_mesh(body_root, chaleco, Vector3(0, 1.1, 0), vest)
+	var mochila := BoxMesh.new()
+	mochila.size = Vector3(0.42, 0.5, 0.2)
+	_mesh(body_root, mochila, Vector3(0, 1.1, 0.3), dark)
 
+	# Cabeza
 	var head := SphereMesh.new()
 	head.radius = 0.2
 	head.height = 0.4
 	_mesh(body_root, head, Vector3(0, 1.72, 0), skin)
+	var gafas := BoxMesh.new()
+	gafas.size = Vector3(0.34, 0.07, 0.06)
+	_mesh(body_root, gafas, Vector3(0, 1.75, -0.18), _mat(Color(0.05, 0.05, 0.08)))
 
-	var cap := BoxMesh.new()
-	cap.size = Vector3(0.46, 0.1, 0.46)
-	_mesh(body_root, cap, Vector3(0, 1.9, 0), dark)
+	# Gorro o casco según el personaje
+	if role == "Miliciano":
+		var boina := CylinderMesh.new()
+		boina.top_radius = 0.26
+		boina.bottom_radius = 0.22
+		boina.height = 0.1
+		var bn: MeshInstance3D = _mesh(body_root, boina, Vector3(0.04, 1.9, 0), _mat(Color(0.7, 0.1, 0.1)))
+		bn.rotation.z = 0.15
+	elif role == "Colectivo":
+		var casco := SphereMesh.new()
+		casco.radius = 0.25
+		casco.height = 0.4
+		_mesh(body_root, casco, Vector3(0, 1.8, 0), _mat(Color(0.05, 0.05, 0.06)))
+		var bufanda := BoxMesh.new()
+		bufanda.size = Vector3(0.4, 0.18, 0.4)
+		_mesh(body_root, bufanda, Vector3(0, 1.55, 0), _mat(Color(0.85, 0.5, 0.1)))
+	elif role == "Soldado del ejército":
+		var cs := SphereMesh.new()
+		cs.radius = 0.26
+		cs.height = 0.42
+		_mesh(body_root, cs, Vector3(0, 1.82, 0), _mat(Color(0.22, 0.32, 0.18)))
+	else:
+		var gorra := BoxMesh.new()
+		gorra.size = Vector3(0.46, 0.12, 0.46)
+		_mesh(body_root, gorra, Vector3(0, 1.9, 0), _mat(Color(0.2, 0.4, 0.75)))
+		var visera := BoxMesh.new()
+		visera.size = Vector3(0.36, 0.04, 0.22)
+		_mesh(body_root, visera, Vector3(0, 1.86, -0.3), _mat(Color(0.2, 0.4, 0.75)))
 
+	# Piernas y botas
 	var leg := BoxMesh.new()
 	leg.size = Vector3(0.18, 0.75, 0.2)
-	_mesh(body_root, leg, Vector3(-0.12, 0.38, 0), dark)
-	_mesh(body_root, leg, Vector3(0.12, 0.38, 0), dark)
+	_mesh(body_root, leg, Vector3(-0.12, 0.4, 0), dark)
+	_mesh(body_root, leg, Vector3(0.12, 0.4, 0), dark)
+	var bota := BoxMesh.new()
+	bota.size = Vector3(0.2, 0.14, 0.32)
+	_mesh(body_root, bota, Vector3(-0.12, 0.07, -0.04), boot)
+	_mesh(body_root, bota, Vector3(0.12, 0.07, -0.04), boot)
 
+	# Brazos sosteniendo el fusil
+	var brazo := BoxMesh.new()
+	brazo.size = Vector3(0.12, 0.12, 0.55)
+	var br1: MeshInstance3D = _mesh(body_root, brazo, Vector3(0.28, 1.2, -0.22), cloth)
+	br1.rotation.y = -0.12
+	var br2: MeshInstance3D = _mesh(body_root, brazo, Vector3(0.02, 1.15, -0.42), cloth)
+	br2.rotation.y = -0.45
+
+	# Fusil con cargador y mira
 	var gun := BoxMesh.new()
-	gun.size = Vector3(0.12, 0.14, 0.75)
-	_mesh(body_root, gun, Vector3(0.3, 1.15, -0.35), dark)
+	gun.size = Vector3(0.12, 0.14, 0.8)
+	_mesh(body_root, gun, Vector3(0.3, 1.15, -0.4), metal)
+	var cargador := BoxMesh.new()
+	cargador.size = Vector3(0.09, 0.3, 0.12)
+	_mesh(body_root, cargador, Vector3(0.3, 0.95, -0.3), metal)
+	var mira := BoxMesh.new()
+	mira.size = Vector3(0.06, 0.08, 0.22)
+	_mesh(body_root, mira, Vector3(0.3, 1.26, -0.45), metal)
 
 	muzzle = Node3D.new()
-	muzzle.position = Vector3(0.3, 1.15, -0.78)
+	muzzle.position = Vector3(0.3, 1.15, -0.82)
 	body_root.add_child(muzzle)
 
 	var fm := SphereMesh.new()
-	fm.radius = 0.1
-	fm.height = 0.2
-	flash_mesh = _mesh(body_root, fm, Vector3(0.3, 1.15, -0.85), _mat(Color(1.0, 0.85, 0.3), 5.0))
+	fm.radius = 0.12
+	fm.height = 0.24
+	flash_mesh = _mesh(body_root, fm, Vector3(0.3, 1.15, -0.9), _mat(Color(1.0, 0.85, 0.3), 5.0))
 	flash_mesh.visible = false
 
 
@@ -182,8 +245,20 @@ func _physics_process(delta: float) -> void:
 		heal(regen * delta)
 
 
+func usar_emp() -> void:
+	if emp_cd > 0.0 or not alive or not controls_enabled:
+		return
+	emp_cd = 14.0
+	var w: Node = get_parent()
+	if w != null and w.has_method("emp"):
+		w.call("emp", global_position)
+
+
 func _process(delta: float) -> void:
 	fire_cd -= delta
+	emp_cd = maxf(emp_cd - delta, 0.0)
+	if controls_enabled and alive and Input.is_key_pressed(KEY_E):
+		usar_emp()
 	if controls_enabled and alive and firing and fire_cd <= 0.0:
 		fire_cd = 0.16
 		_shoot()
@@ -220,6 +295,7 @@ func _shoot() -> void:
 			c.take_damage(12.0 * dmg_mult)
 		_spark(end)
 	_tracer(muzzle.global_position, end)
+	Sfx.tocar(self, "disparo", -12.0)
 
 	flash_mesh.visible = true
 	var tw := flash_mesh.create_tween()
@@ -275,6 +351,7 @@ func take_damage(amount: float) -> void:
 	hp = maxf(hp - a, 0.0)
 	hp_changed.emit(hp, max_hp)
 	damaged.emit()
+	Sfx.tocar(self, "dano", -8.0)
 	if hp <= 0.0:
 		alive = false
 		firing = false

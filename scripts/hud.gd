@@ -9,6 +9,11 @@ var title_label: Label
 var radio_label: Label
 var flash_rect: ColorRect
 var radio_tween: Tween
+var objetivo_label: Label
+var aviso_label: Label
+var aviso_tween: Tween
+var boss_bar: ProgressBar
+var boss_label: Label
 
 
 func _ready() -> void:
@@ -58,6 +63,34 @@ func _ready() -> void:
 	radio_label.modulate.a = 0.0
 	root.add_child(radio_label)
 
+	objetivo_label = _label("", 24, Color(1.0, 0.85, 0.3))
+	objetivo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objetivo_label.position = Vector2(24, 82)
+	objetivo_label.custom_minimum_size = Vector2(560, 0)
+	objetivo_label.size = Vector2(560, 60)
+	root.add_child(objetivo_label)
+
+	aviso_label = _label("", 48, Color(0.5, 1.0, 0.6))
+	aviso_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_anchor_box(aviso_label, 0.5, 0.3, -500.0, -40.0, 500.0, 40.0)
+	aviso_label.modulate.a = 0.0
+	root.add_child(aviso_label)
+
+	boss_label = _label("DRON NODRIZA", 22, Color(1.0, 0.4, 0.3))
+	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_anchor_box(boss_label, 0.5, 0.0, -300.0, 150.0, 300.0, 180.0)
+	boss_label.visible = false
+	root.add_child(boss_label)
+	boss_bar = ProgressBar.new()
+	boss_bar.show_percentage = false
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bf := StyleBoxFlat.new()
+	bf.bg_color = Color(0.9, 0.15, 0.1)
+	boss_bar.add_theme_stylebox_override("fill", bf)
+	_anchor_box(boss_bar, 0.5, 0.0, -300.0, 182.0, 300.0, 202.0)
+	boss_bar.visible = false
+	root.add_child(boss_bar)
+
 	var cross := _label("+", 40, Color(1, 1, 1, 0.8))
 	cross.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cross.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -105,7 +138,29 @@ func set_enemies(n: int) -> void:
 	enemy_label.text = "Enemigos: %d" % n
 
 
+func set_objetivo(t: String) -> void:
+	objetivo_label.text = t
+
+
+func aviso(t: String) -> void:
+	aviso_label.text = t
+	aviso_label.modulate.a = 1.0
+	if aviso_tween != null and aviso_tween.is_valid():
+		aviso_tween.kill()
+	aviso_tween = create_tween()
+	aviso_tween.tween_interval(1.6)
+	aviso_tween.tween_property(aviso_label, "modulate:a", 0.0, 0.8)
+
+
+func set_boss(hp: float, max_hp: float, visible_: bool) -> void:
+	boss_bar.visible = visible_
+	boss_label.visible = visible_
+	boss_bar.max_value = max_hp
+	boss_bar.value = hp
+
+
 func radio(text: String) -> void:
+	Voz.linea(text)
 	radio_label.text = text
 	radio_label.modulate.a = 1.0
 	if radio_tween != null and radio_tween.is_valid():

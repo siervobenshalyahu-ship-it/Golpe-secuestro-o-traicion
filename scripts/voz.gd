@@ -1,0 +1,86 @@
+class_name Voz
+extends RefCounted
+## Voz de los diálogos con el sintetizador del teléfono (TTS de Android).
+## Cada personaje que habla ("Nombre: frase") recibe un tono distinto; la narración usa otra voz.
+
+static var activa := true
+static var _voces: Array = []
+static var _listo := false
+
+
+static func _preparar() -> void:
+	if _listo:
+		return
+	_listo = true
+	var v: PackedStringArray = DisplayServer.tts_get_voices_for_language("es")
+	for x in v:
+		_voces.append(str(x))
+
+
+static func parar() -> void:
+	DisplayServer.tts_stop()
+
+
+static func alternar() -> bool:
+	activa = not activa
+	if not activa:
+		parar()
+	return activa
+
+
+static func _limpiar(t: String) -> String:
+	var s: String = t.replace("•", "").replace("\n", ". ").replace("  ", " ")
+	if s.length() > 500:
+		var corte: int = s.rfind(".", 500)
+		s = s.substr(0, corte if corte > 200 else 500)
+	return s.strip_edges()
+
+
+## Dice un texto con la voz de "quien". Se encola detrás de lo que ya suena.
+static func decir(texto: String, quien: String = "narrador") -> void:
+	if not activa:
+		return
+	_preparar()
+	var t: String = _limpiar(texto)
+	if t.length() < 2:
+		return
+	var h: int = absi(quien.hash())
+	var voz := ""
+	if _voces.size() > 0:
+		if quien == "narrador":
+			voz = str(_voces[0])
+		else:
+			voz = str(_voces[h % _voces.size()])
+	var tono := 0.85
+	var vel := 0.95
+	if quien != "narrador":
+		tono = 0.7 + float(h % 75) / 100.0
+		vel = 1.05
+	DisplayServer.tts_speak(t, voz, 90, tono, vel, 0, false)
+
+
+## Una línea: si empieza con "Nombre: frase" habla el personaje, si no, el narrador.
+static func linea(l: String) -> void:
+	var rx := RegEx.new()
+	rx.compile("^[•\\s\\d\\)]*([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ' ]{1,24}): (.+)$")
+	var m: RegExMatch = rx.search(l.strip_edges())
+	if m != null:
+		decir(m.get_string(2), m.get_string(1))
+	else:
+		decir(l)
+
+
+## Lee un texto largo línea por línea.
+static func leer(cuerpo: String) -> void:
+	if not activa:
+		return
+	parar()
+	var total := 0
+	for l in cuerpo.split("\n"):
+		var s: String = str(l).strip_edges()
+		if s.length() < 2:
+			continue
+		linea(s)
+		total += s.length()
+		if total > 700:
+			break

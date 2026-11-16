@@ -1,7 +1,7 @@
 # Golpe, secuestro o traición
 
 Juego 3D en tercera persona para Android, hecho en **Godot 4.3 o superior** (GDScript).
-Todo el escenario, los personajes y los enemigos se generan por código: no hay modelos ni texturas externas.
+Todo el escenario, los personajes, los enemigos y los sonidos se generan por código: no hay modelos, texturas ni audio externos. Los diálogos se leen en voz alta con la voz del teléfono (botón «Voz» arriba a la derecha).
 Obra de ficción inspirada en hechos reales. Los personajes son inventados y el poder se representa con cargos.
 
 ## Cómo compilar el APK
@@ -28,7 +28,9 @@ Obra de ficción inspirada en hechos reales. Los personajes son inventados y el 
 
 - **Joystick izquierdo:** moverte. **Arrastrar en la mitad derecha:** mirar.
 - **FUEGO:** dispara con asistencia de apuntado. **COBERTURA:** te agachas y recibes la mitad del daño.
-- Cada capítulo: salto de tiempo, resumen, mensajes del teléfono (¿en cuál confías?), combate 3D, decisión e infiltrado.
+- Cada capítulo: salto de tiempo, resumen, mensajes del teléfono (¿en cuál confías?), interludio (minijuego de radio o de señales de luz), misión 3D, decisión e infiltrado.
+- Misiones: avisar a los vecinos, defender una antena, apagar antenas de control, rescatar civiles, cruzar hasta el refugio y combatir al Dron Nodriza (jefe).
+- Botón **EMP** (o tecla E): onda que daña a los drones cercanos, se recarga en 14 s. Los drones sueltan botiquines.
 - Siete capítulos, con el tiempo pasando entre uno y otro: +9 días, +6 semanas, +4 meses, +8 meses, +1 año.
 - Cuatro protagonistas con estadísticas distintas: miliciano, colectivo, soldado y hombre de a pie.
 - La historia se reescribe con tus decisiones: confianza, claridad, infiltrados activos, pacto, culpa y civiles salvados cambian los textos, la cantidad de enemigos y el final.

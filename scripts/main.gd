@@ -97,7 +97,27 @@ func _play_chapter(i: int) -> void:
 		GameState.add({"clarity": -1})
 		extra += 3
 		feed_txt = "Era una trampa. El mensaje confiable era el %d. %s\nTu error atrae más enemigos." % [truth + 1, feed["why"]]
-	await ui.ask("Lo que creíste", feed_txt, ["Entrar en acción"])
+	await ui.ask("Lo que creíste", feed_txt, ["Continuar"])
+
+	# 4b. Interludio: minijuego entre el teléfono y el combate
+	var mj_titulo := "Interludio · Radio" if i % 2 == 0 else "Interludio · Señales de luz"
+	var mj_texto := "Antes de salir, aprovechas para prepararte. Si lo logras, llegan menos enemigos y ganas claridad. Si fallas, el enemigo te encuentra desprevenido."
+	var mj: int = await ui.ask(mj_titulo, mj_texto, ["Jugar el interludio", "Saltarlo (llegan más enemigos)"])
+	if mj == 0:
+		var gano: bool = false
+		if i % 2 == 0:
+			gano = await ui.minijuego_sintonia(i)
+		else:
+			gano = await ui.minijuego_secuencia(3 + i / 2)
+		if gano:
+			GameState.add({"clarity": 1})
+			extra -= 2
+			await ui.ask("¡Lo lograste!", "Todo sale como lo planeaste. Entras en acción con ventaja: menos enemigos y la cabeza fría.", ["Entrar en acción"])
+		else:
+			extra += 1
+			await ui.ask("Fallaste", "Te distraes justo cuando importaba. Entras en acción con el enemigo más cerca de lo que querías.", ["Entrar en acción"])
+	else:
+		extra += 2
 
 	# 5. Combate 3D
 	var result: String = await _combat(i, extra)
@@ -107,9 +127,10 @@ func _play_chapter(i: int) -> void:
 		combat_txt = "Caes herido. Otros te cargan fuera de la zona.\n\n"
 	elif result == "clear":
 		GameState.add({"trust": 1})
-		combat_txt = "Zona despejada. Respiras por primera vez en horas.\n\n"
+		combat_txt = "Misión cumplida: %s. Respiras por primera vez en horas.\n\n" % str(Misiones.para(i)["titulo"])
 	else:
-		combat_txt = "Resistes hasta que el enemigo se retira. No sabes por qué.\n\n"
+		GameState.add({"trust": -1})
+		combat_txt = "Se acaba el tiempo y la misión queda a medias. El costo lo pagan otros.\n\n"
 
 	# 6. Decisión del capítulo
 	var dec: Dictionary = ch["decision"]
@@ -163,10 +184,53 @@ func _play_chapter(i: int) -> void:
 
 
 # ------------------------------------------------------------------ combate
+var _jefe_ya := false
+
+
+func _on_objetivo(tipo: String, _pos: Vector3) -> void:
+	var nombre: String = str(prots[GameState.protagonist]["name"])
+	match tipo:
+		"rescate":
+			GameState.add({"civ": 1})
+			hud.aviso("¡Civil a salvo!")
+			Voz.decir("¡Por aquí, rápido, yo los cubro!", nombre)
+		"aviso":
+			hud.aviso("¡Vecino avisado!")
+			Voz.decir("¡Vienen drones, métanse a la casa!", nombre)
+		"sabotaje":
+			hud.aviso("¡Antena apagada!")
+			Voz.decir("Antena apagada. Una menos.", nombre)
+		"zona":
+			hud.aviso("¡Posición asegurada!")
+			Voz.decir("Aguantamos. La antena sigue en pie.", nombre)
+		"salida":
+			hud.aviso("¡Refugio alcanzado!")
+			Voz.decir("¡Estoy dentro! Cierren la puerta.", nombre)
+
+
+func _iniciar_fase(fase: Dictionary) -> void:
+	var tipo: String = str(fase["tipo"])
+	var texto: String = str(fase.get("texto", ""))
+	match tipo:
+		"aviso", "rescate", "sabotaje", "salida":
+			world.crear_objetivos(tipo, int(fase.get("n", 1)), texto)
+		"zona":
+			world.crear_objetivos("zona", 1, texto, float(fase["secs"]))
+		"jefe":
+			world.limpiar_objetivos()
+			world.spawn_enemy("boss")
+			_jefe_ya = true
+			hud.aviso("¡DRON NODRIZA!")
+			Voz.decir("Alerta. El Dron Nodriza ha entrado en el área. Todos los cañones sobre él.", "Radio")
+	hud.aviso(texto)
+
+
 func _combat(i: int, extra: int) -> String:
 	var ch: Dictionary = chapters[i]
 	var cdata: Dictionary = ch["combat"]
 	var player: Player = world.player
+	var mis: Dictionary = Misiones.para(i)
+	var fases: Array = mis["fases"]
 
 	var total: int = int(cdata["enemies"]) + extra
 	if i > 0:
@@ -185,12 +249,17 @@ func _combat(i: int, extra: int) -> String:
 	for h in heli:
 		queue.insert(int(float(total) * float(h + 1) / float(heli + 1)), "heli")
 
-	var time_total: float = float(cdata["time"])
+	var time_total: float = float(mis["tiempo"])
 	var t_left: float = time_total
 	var cs := {"dead": false}
 	player.died.connect(func(): cs["dead"] = true)
 	player.hp_changed.connect(hud.set_hp)
 	player.damaged.connect(hud.flash)
+	world.objetivo_completo.connect(_on_objetivo)
+	_jefe_ya = false
+
+	if mis.has("inicio"):
+		player.global_position = mis["inicio"]
 
 	hud.visible = true
 	touch.visible = true
@@ -198,15 +267,20 @@ func _combat(i: int, extra: int) -> String:
 	touch.active = true
 	player.controls_enabled = true
 	world.idle = false
-	hud.set_title("Cap. %d · %s" % [i + 1, ch["title"]])
+	hud.set_title("Cap. %d · %s" % [i + 1, mis["titulo"]])
 	hud.set_hp(player.hp, player.max_hp)
+	hud.radio(str(mis["voz"]))
 
 	var radio: Array = ch["radio"]
 	var radio_i := 0
-	var radio_t := 3.0
-	var spawn_t := 1.0
-	var interval: float = clampf(time_total * 0.65 / float(maxi(queue.size(), 1)), 0.7, 5.0)
+	var radio_t := 14.0
+	var spawn_t := 3.0
+	var interval: float = clampf(time_total * 0.6 / float(maxi(queue.size(), 1)), 1.0, 6.0)
 	var result := "time"
+	var fi := 0
+	var fase_activa := false
+	var ladrido_hp := false
+	var nombre_p: String = str(prots[GameState.protagonist]["name"])
 
 	while true:
 		await get_tree().process_frame
@@ -216,17 +290,72 @@ func _combat(i: int, extra: int) -> String:
 		if radio_t <= 0.0 and radio.size() > 0:
 			hud.radio(str(radio[radio_i % radio.size()]))
 			radio_i += 1
-			radio_t = 16.0
+			radio_t = 18.0
+
+		if not fase_activa and fi < fases.size():
+			_iniciar_fase(fases[fi])
+			fase_activa = true
+
+		# Oleadas de enemigos
 		spawn_t -= dt
-		if queue.size() > 0 and (spawn_t <= 0.0 or world.alive_count() == 0):
+		var vivos: int = world.alive_count()
+		if queue.size() > 0 and (spawn_t <= 0.0 or vivos == 0):
 			world.spawn_enemy(str(queue.pop_front()))
 			spawn_t = interval
+		elif spawn_t <= 0.0:
+			if vivos < 4:
+				world.spawn_enemy("drone")
+			spawn_t = 6.0
+
+		world.actualizar_objetivos(dt)
+
+		# Estado de la fase actual
+		var texto := ""
+		if fase_activa:
+			var fase: Dictionary = fases[fi]
+			var tipo: String = str(fase["tipo"])
+			var terminada := false
+			if tipo == "jefe":
+				var jefes: Array = get_tree().get_nodes_in_group("jefe")
+				terminada = _jefe_ya and jefes.size() == 0
+				if jefes.size() > 0:
+					var bj: Enemy = jefes[0]
+					hud.set_boss(bj.hp, bj.max_hp, true)
+					texto = str(fase["texto"])
+				else:
+					hud.set_boss(0.0, 1.0, false)
+			elif tipo == "limpiar":
+				terminada = queue.size() == 0 and vivos == 0
+				texto = "Elimina a todos los enemigos"
+			else:
+				var tot: int = world.objetivos.size()
+				terminada = tot > 0 and world.hechos >= tot
+				if tipo == "aviso" or tipo == "rescate" or tipo == "sabotaje":
+					texto = "%s: %d/%d" % [str(fase["texto"]), world.hechos, tot]
+				else:
+					texto = str(fase["texto"])
+				var g: String = world.guia()
+				if g != "":
+					texto += "\n" + g
+			if terminada:
+				fi += 1
+				fase_activa = false
+				hud.set_boss(0.0, 1.0, false)
+				if fi < fases.size():
+					hud.aviso("¡Objetivo cumplido!")
+					Voz.decir("Objetivo cumplido. Siguiente fase.", "Radio")
+		hud.set_objetivo(texto)
+
+		if not ladrido_hp and player.hp < player.max_hp * 0.3 and player.alive:
+			ladrido_hp = true
+			Voz.decir("¡Estoy herido! Necesito cubrirme y buscar un botiquín.", nombre_p)
+
 		hud.set_time(t_left)
 		hud.set_enemies(world.alive_count() + queue.size())
 		if bool(cs["dead"]):
 			result = "dead"
 			break
-		if queue.size() == 0 and world.alive_count() == 0:
+		if fi >= fases.size():
 			result = "clear"
 			break
 		if t_left <= 0.0:
@@ -237,9 +366,13 @@ func _combat(i: int, extra: int) -> String:
 	touch.release_all()
 	touch.visible = false
 	hud.visible = false
+	hud.set_boss(0.0, 1.0, false)
+	hud.set_objetivo("")
 	player.controls_enabled = false
+	world.limpiar_objetivos()
 	world.clear_enemies()
 	world.idle = true
+	Voz.parar()
 	return result
 
 

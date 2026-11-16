@@ -5,6 +5,7 @@ extends CanvasLayer
 signal picked(index: int)
 
 var root: Control
+var voz_btn: Button
 
 
 func _ready() -> void:
@@ -13,6 +14,20 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.visible = false
 	add_child(root)
+	# Botón de voz siempre visible (arriba a la derecha)
+	voz_btn = Button.new()
+	voz_btn.text = "Voz: sí"
+	voz_btn.add_theme_font_size_override("font_size", 20)
+	voz_btn.anchor_left = 1.0
+	voz_btn.anchor_right = 1.0
+	voz_btn.offset_left = -170.0
+	voz_btn.offset_right = -16.0
+	voz_btn.offset_top = 62.0
+	voz_btn.offset_bottom = 108.0
+	voz_btn.pressed.connect(func():
+		voz_btn.text = "Voz: sí" if Voz.alternar() else "Voz: no"
+	)
+	add_child(voz_btn)
 
 
 func ask(title: String, body: String, options: Array, style: String = "normal") -> int:
@@ -72,6 +87,7 @@ func ask(title: String, body: String, options: Array, style: String = "normal") 
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sc.add_child(bl)
 
+	Voz.leer(title + "\n" + body)
 	var btns: Array = []
 	for i in options.size():
 		var b := Button.new()
@@ -90,5 +106,147 @@ func ask(title: String, body: String, options: Array, style: String = "normal") 
 		btns.append(b)
 
 	var result: int = await picked
+	Voz.parar()
 	root.visible = false
 	return result
+
+
+# ------------------------------------------------------------------ minijuegos
+func _panel_minijuego(titulo: String, texto: String) -> VBoxContainer:
+	for c in root.get_children():
+		c.queue_free()
+	root.visible = true
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.02, 0.03, 0.05, 0.9)
+	root.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(900, 0)
+	vb.add_theme_constant_override("separation", 18)
+	center.add_child(vb)
+	var tl := Label.new()
+	tl.text = titulo
+	tl.add_theme_font_size_override("font_size", 38)
+	tl.add_theme_color_override("font_color", Color(1.0, 0.75, 0.2))
+	vb.add_child(tl)
+	var xl := Label.new()
+	xl.text = texto
+	xl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	xl.add_theme_font_size_override("font_size", 24)
+	vb.add_child(xl)
+	return vb
+
+
+## Radio: toca SINTONIZAR cuando la marca pase por la zona verde. 3 aciertos en 5 intentos.
+func minijuego_sintonia(nivel: int) -> bool:
+	var vb: VBoxContainer = _panel_minijuego("Sintoniza la radio",
+		"Hay interferencia. Toca SINTONIZAR cuando la marca pase por la zona verde: 3 aciertos en 5 intentos.")
+	var ancho := 860.0
+	var zona_w := maxf(150.0 - float(nivel) * 10.0, 80.0)
+	var pista := Control.new()
+	pista.custom_minimum_size = Vector2(ancho, 70)
+	vb.add_child(pista)
+	var fondo := ColorRect.new()
+	fondo.color = Color(0.15, 0.17, 0.22)
+	fondo.size = Vector2(ancho, 70)
+	pista.add_child(fondo)
+	var verde := ColorRect.new()
+	verde.color = Color(0.2, 0.8, 0.35, 0.85)
+	verde.size = Vector2(zona_w, 70)
+	pista.add_child(verde)
+	var marca := ColorRect.new()
+	marca.color = Color(1, 1, 1)
+	marca.size = Vector2(12, 70)
+	pista.add_child(marca)
+	var estado := Label.new()
+	estado.add_theme_font_size_override("font_size", 26)
+	vb.add_child(estado)
+	var btn := Button.new()
+	btn.text = "SINTONIZAR"
+	btn.custom_minimum_size = Vector2(0, 90)
+	btn.add_theme_font_size_override("font_size", 32)
+	vb.add_child(btn)
+	var st := {"p": false}
+	btn.pressed.connect(func(): st["p"] = true)
+	var aciertos := 0
+	var intentos := 0
+	var pos := 0.0
+	var dir := 1.0
+	var vel := 520.0 + float(nivel) * 70.0
+	verde.position.x = randf_range(60.0, ancho - zona_w - 60.0)
+	estado.text = "Aciertos 0/3 · Intentos 0/5"
+	while intentos < 5 and aciertos < 3:
+		await get_tree().process_frame
+		pos += dir * vel * get_process_delta_time()
+		if pos >= ancho - 12.0:
+			pos = ancho - 12.0
+			dir = -1.0
+		elif pos <= 0.0:
+			pos = 0.0
+			dir = 1.0
+		marca.position.x = pos
+		if bool(st["p"]):
+			st["p"] = false
+			intentos += 1
+			var centro: float = pos + 6.0
+			if centro >= verde.position.x and centro <= verde.position.x + zona_w:
+				aciertos += 1
+				verde.position.x = randf_range(60.0, ancho - zona_w - 60.0)
+			estado.text = "Aciertos %d/3 · Intentos %d/5" % [aciertos, intentos]
+	root.visible = false
+	return aciertos >= 3
+
+
+## Señales de luz: memoriza la secuencia y repítela.
+func minijuego_secuencia(largo: int) -> bool:
+	var vb: VBoxContainer = _panel_minijuego("Señales de luz",
+		"Un contacto te manda un código con luces. Memoriza el orden y repítelo.")
+	var estado := Label.new()
+	estado.add_theme_font_size_override("font_size", 28)
+	estado.text = "Mira con atención..."
+	vb.add_child(estado)
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 20)
+	vb.add_child(fila)
+	var colores: Array = [Color(0.9, 0.2, 0.2), Color(0.2, 0.7, 0.3), Color(0.25, 0.45, 0.95), Color(0.95, 0.8, 0.15)]
+	var btns: Array = []
+	var st := {"entrada": [], "esperando": false}
+	for k in 4:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(200, 160)
+		b.text = str(k + 1)
+		b.add_theme_font_size_override("font_size", 40)
+		var c: Color = colores[k]
+		b.modulate = c.darkened(0.5)
+		var idx: int = k
+		b.pressed.connect(func():
+			if bool(st["esperando"]):
+				(st["entrada"] as Array).append(idx)
+		)
+		fila.add_child(b)
+		btns.append(b)
+	var seq: Array = []
+	for k in largo:
+		seq.append(randi() % 4)
+	await get_tree().create_timer(0.8).timeout
+	for v in seq:
+		var bb: Button = btns[int(v)]
+		bb.modulate = colores[int(v)]
+		await get_tree().create_timer(0.5).timeout
+		bb.modulate = (colores[int(v)] as Color).darkened(0.5)
+		await get_tree().create_timer(0.2).timeout
+	estado.text = "Tu turno: repite la secuencia (%d luces)" % largo
+	st["esperando"] = true
+	var ok := true
+	while ok:
+		await get_tree().process_frame
+		var ent: Array = st["entrada"]
+		if ent.size() > 0 and int(ent[ent.size() - 1]) != int(seq[ent.size() - 1]):
+			ok = false
+		elif ent.size() >= seq.size():
+			break
+	root.visible = false
+	return ok

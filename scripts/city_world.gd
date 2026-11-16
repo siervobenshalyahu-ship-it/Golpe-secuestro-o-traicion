@@ -3,7 +3,24 @@ extends Node3D
 ## Escenario 3D generado por código: calle, edificios con ventanas, barricadas, luces,
 ## fuego, niebla y explosiones lejanas. El aspecto cambia en cada capítulo.
 
+signal objetivo_completo(tipo: String, pos: Vector3)
+
+
+class Objetivo extends RefCounted:
+	var nodo: Node3D
+	var tipo := ""
+	var nombre := ""
+	var hecho := false
+	var prog := 0.0
+	var meta := 0.0
+	var radio := 2.6
+	var etiqueta: Label3D
+
+
 var player: Player
+var objetivos: Array = []
+var hechos := 0
+var pickups: Array = []
 var idle := true
 var rng := RandomNumberGenerator.new()
 var flicker_lights: Array = []
@@ -67,8 +84,16 @@ func _shade(c: Color, f: float) -> Color:
 func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = env_data["sky"]
+	var cielo := Sky.new()
+	var psm := ProceduralSkyMaterial.new()
+	psm.sky_top_color = env_data["sky"]
+	psm.sky_horizon_color = env_data["fog"]
+	psm.ground_horizon_color = env_data["fog"]
+	psm.ground_bottom_color = Color(0.05, 0.05, 0.06)
+	psm.sun_angle_max = 25.0
+	cielo.sky_material = psm
+	e.sky = cielo
+	e.background_mode = Environment.BG_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = env_data["ambient"]
 	e.ambient_light_energy = 1.0
@@ -92,6 +117,10 @@ func _build_ground() -> void:
 	# Líneas de la calle
 	for i in range(-8, 9):
 		_box(Vector3(0.3, 0.03, 3.0), Vector3(0, 0.02, i * 6.0), Color(0.75, 0.7, 0.4), false)
+	# Pasos de cebra
+	for zz in [-18.0, 18.0]:
+		for k in range(-4, 5):
+			_box(Vector3(0.7, 0.03, 2.2), Vector3(k * 1.3, 0.025, zz), Color(0.8, 0.8, 0.78), false)
 	# Aceras
 	_box(Vector3(5, 0.25, 220), Vector3(-9, 0.12, 0), Color(0.22, 0.22, 0.23), false)
 	_box(Vector3(5, 0.25, 220), Vector3(9, 0.12, 0), Color(0.22, 0.22, 0.23), false)
@@ -119,6 +148,40 @@ func _build_city() -> void:
 				wm.material_override = _mat(win, 2.5)
 				wm.position = Vector3(-w * 0.5 - 0.05, rng.randf_range(-h * 0.4, h * 0.4), rng.randf_range(-d * 0.4, d * 0.4))
 				b.add_child(wm)
+		# Azotea: aire acondicionado y antena con luz roja
+		var ac := MeshInstance3D.new()
+		var acm := BoxMesh.new()
+		acm.size = Vector3(2.0, 1.1, 2.0)
+		ac.mesh = acm
+		ac.material_override = _mat(Color(0.3, 0.3, 0.32))
+		ac.position = Vector3(rng.randf_range(-w * 0.3, w * 0.3), h * 0.5 + 0.55, rng.randf_range(-d * 0.3, d * 0.3))
+		b.add_child(ac)
+		var ant := MeshInstance3D.new()
+		var anm := BoxMesh.new()
+		anm.size = Vector3(0.15, 5.0, 0.15)
+		ant.mesh = anm
+		ant.material_override = _mat(Color(0.12, 0.12, 0.13))
+		ant.position = Vector3(w * 0.3, h * 0.5 + 2.5, d * 0.3)
+		b.add_child(ant)
+		var tip := MeshInstance3D.new()
+		var tm := SphereMesh.new()
+		tm.radius = 0.2
+		tm.height = 0.4
+		tip.mesh = tm
+		tip.material_override = _mat(Color(1.0, 0.1, 0.1), 4.0)
+		tip.position = Vector3(w * 0.3, h * 0.5 + 5.1, d * 0.3)
+		b.add_child(tip)
+		# Bandera colgada en algunas fachadas
+		if i % 3 == 0:
+			var cols: Array = [Color(0.95, 0.8, 0.1), Color(0.1, 0.25, 0.7), Color(0.8, 0.1, 0.1)]
+			for fi in 3:
+				var fm := MeshInstance3D.new()
+				var fb := BoxMesh.new()
+				fb.size = Vector3(0.06, 0.5, 2.4)
+				fm.mesh = fb
+				fm.material_override = _mat(cols[fi])
+				fm.position = Vector3(-w * 0.5 - 0.06, h * 0.1 - float(fi) * 0.5, 0.0)
+				b.add_child(fm)
 	# Silueta lejana
 	for i in 26:
 		var ang2: float = TAU * float(i) / 26.0 + rng.randf_range(-0.1, 0.1)
@@ -176,6 +239,26 @@ func _build_props() -> void:
 		cab.material_override = _mat(Color(0.18, 0.1, 0.09))
 		cab.position = Vector3(-0.2, 0.9, 0)
 		car.add_child(cab)
+		for wx in [-1.4, 1.4]:
+			for wz in [-0.95, 0.95]:
+				var wh := MeshInstance3D.new()
+				var wc := CylinderMesh.new()
+				wc.top_radius = 0.4
+				wc.bottom_radius = 0.4
+				wc.height = 0.3
+				wh.mesh = wc
+				wh.material_override = _mat(Color(0.04, 0.04, 0.04))
+				wh.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+				wh.position = Vector3(wx, -0.25, wz)
+				car.add_child(wh)
+		for lz in [-0.6, 0.6]:
+			var hl := MeshInstance3D.new()
+			var hb := BoxMesh.new()
+			hb.size = Vector3(0.1, 0.2, 0.3)
+			hl.mesh = hb
+			hl.material_override = _mat(Color(1.0, 0.95, 0.7), 2.0)
+			hl.position = Vector3(-2.1, 0.1, lz)
+			car.add_child(hl)
 	# Postes de luz
 	var lamp: Color = env_data["lamp"]
 	for i in 6:
@@ -205,10 +288,57 @@ func _build_props() -> void:
 			fl.position = p + Vector3(0, 1.6, 0)
 			add_child(fl)
 			flicker_lights.append(fl)
+			_llamas(p + Vector3(0, 1.2, 0))
 
 
 # ------------------------------------------------------------------ efectos
+func _llamas(pos: Vector3) -> void:
+	var ps := CPUParticles3D.new()
+	ps.amount = 20
+	ps.lifetime = 1.3
+	ps.direction = Vector3.UP
+	ps.spread = 14.0
+	ps.initial_velocity_min = 1.2
+	ps.initial_velocity_max = 2.4
+	ps.gravity = Vector3(0, 0.6, 0)
+	var sm := SphereMesh.new()
+	sm.radius = 0.14
+	sm.height = 0.28
+	ps.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ps.material_override = mat
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.65, 0.1, 1.0))
+	g.set_color(1, Color(0.15, 0.15, 0.15, 0.0))
+	ps.color_ramp = g
+	ps.position = pos
+	add_child(ps)
+
+
 func spawn_explosion(pos: Vector3, size: float) -> void:
+	Sfx.tocar(self, "explosion", -4.0 if size > 4.0 else -9.0)
+	var deb := CPUParticles3D.new()
+	deb.one_shot = true
+	deb.emitting = true
+	deb.explosiveness = 1.0
+	deb.amount = 16
+	deb.lifetime = 0.9
+	deb.spread = 180.0
+	deb.initial_velocity_min = 5.0
+	deb.initial_velocity_max = 11.0
+	deb.gravity = Vector3(0, -14.0, 0)
+	var dm := BoxMesh.new()
+	dm.size = Vector3(0.18, 0.18, 0.18)
+	deb.mesh = dm
+	var dmat := StandardMaterial3D.new()
+	dmat.albedo_color = Color(0.15, 0.15, 0.17)
+	deb.material_override = dmat
+	add_child(deb)
+	deb.global_position = pos
+	get_tree().create_timer(1.2).timeout.connect(deb.queue_free)
 	var m := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
@@ -246,7 +376,16 @@ func spawn_enemy(kind: String) -> void:
 	var r: float = rng.randf_range(28.0, 36.0)
 	e.global_position = player.global_position + Vector3(cos(ang) * r, rng.randf_range(7.0, 12.0), sin(ang) * r)
 	var big: bool = kind != "drone"
-	e.died.connect(func(pos: Vector3): spawn_explosion(pos, 5.0 if big else 2.5))
+	if kind == "boss":
+		e.global_position = player.global_position + Vector3(cos(ang) * 30.0, 14.0, sin(ang) * 30.0)
+	e.died.connect(func(pos: Vector3):
+		spawn_explosion(pos, 8.0 if kind == "boss" else (5.0 if big else 2.5))
+		if kind == "boss":
+			spawn_explosion(pos + Vector3(3, 1, 0), 6.0)
+			spawn_explosion(pos + Vector3(-3, -1, 2), 6.0)
+		if rng.randf() < (0.22 if kind == "drone" else 1.0):
+			soltar_botiquin(pos)
+	)
 
 
 func alive_count() -> int:
@@ -262,6 +401,7 @@ func clear_enemies() -> void:
 func _process(delta: float) -> void:
 	if idle and player != null:
 		player.yaw += delta * 0.12
+	_actualizar_botiquines(delta)
 	var tms: float = float(Time.get_ticks_msec()) * 0.012
 	for i in flicker_lights.size():
 		var l: OmniLight3D = flicker_lights[i]
@@ -274,3 +414,249 @@ func _process(delta: float) -> void:
 			var a: float = rng.randf() * TAU
 			var rr: float = rng.randf_range(50.0, 80.0)
 			spawn_explosion(Vector3(cos(a) * rr, rng.randf_range(1.0, 10.0), sin(a) * rr), rng.randf_range(6.0, 12.0))
+
+
+# ------------------------------------------------------------------ botiquines
+func soltar_botiquin(pos: Vector3) -> void:
+	var n := Node3D.new()
+	var caja := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.6, 0.6, 0.6)
+	caja.mesh = bm
+	caja.material_override = _mat(Color(0.15, 0.75, 0.3), 1.2)
+	n.add_child(caja)
+	var c1 := MeshInstance3D.new()
+	var b1 := BoxMesh.new()
+	b1.size = Vector3(0.62, 0.14, 0.14)
+	c1.mesh = b1
+	c1.material_override = _mat(Color(1, 1, 1), 2.0)
+	n.add_child(c1)
+	var c2 := MeshInstance3D.new()
+	var b2 := BoxMesh.new()
+	b2.size = Vector3(0.14, 0.14, 0.62)
+	c2.mesh = b2
+	c2.material_override = _mat(Color(1, 1, 1), 2.0)
+	n.add_child(c2)
+	add_child(n)
+	n.global_position = Vector3(pos.x, 0.9, pos.z)
+	pickups.append(n)
+
+
+func _actualizar_botiquines(delta: float) -> void:
+	if player == null or pickups.is_empty():
+		return
+	for n in pickups.duplicate():
+		var nd: Node3D = n
+		nd.rotation.y += delta * 2.0
+		if nd.global_position.distance_to(player.global_position + Vector3(0, 1.0, 0)) < 1.9:
+			player.heal(30.0)
+			Sfx.tocar(self, "recoger")
+			pickups.erase(n)
+			nd.queue_free()
+
+
+# ------------------------------------------------------------------ objetivos de misión
+func limpiar_objetivos() -> void:
+	for o in objetivos:
+		var ob: Objetivo = o
+		if is_instance_valid(ob.nodo):
+			ob.nodo.queue_free()
+	objetivos.clear()
+	hechos = 0
+
+
+func crear_objetivos(tipo: String, n: int, nombre: String, secs: float = 0.0) -> void:
+	limpiar_objetivos()
+	var base_ang: float = rng.randf() * TAU
+	for k in n:
+		var ang: float = base_ang + TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
+		var r: float = rng.randf_range(9.0, 19.0)
+		var p := Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+		if tipo == "salida":
+			p = Vector3(18.0, 0.0, 0.0)
+		elif tipo == "zona":
+			p = Vector3(cos(base_ang) * 10.0, 0.0, sin(base_ang) * 10.0)
+		_nuevo_objetivo(tipo, p, nombre, secs)
+
+
+func _nuevo_objetivo(tipo: String, p: Vector3, nombre: String, secs: float) -> void:
+	var o := Objetivo.new()
+	o.tipo = tipo
+	o.nombre = nombre
+	var col := Color(0.3, 1.0, 0.5)
+	match tipo:
+		"rescate":
+			col = Color(1.0, 0.85, 0.2)
+		"sabotaje":
+			col = Color(0.3, 0.85, 1.0)
+			o.meta = 2.5
+			o.radio = 3.4
+		"zona":
+			col = Color(1.0, 0.6, 0.2)
+			o.meta = secs
+			o.radio = 8.0
+		"salida":
+			col = Color(1.0, 1.0, 1.0)
+			o.radio = 3.0
+	var nodo := Node3D.new()
+	add_child(nodo)
+	nodo.position = p
+	o.nodo = nodo
+	# Columna de luz
+	var pil := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.7
+	pm.bottom_radius = 0.7
+	pm.height = 14.0
+	pil.mesh = pm
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(col.r, col.g, col.b, 0.28)
+	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pil.material_override = pmat
+	pil.position = Vector3(0, 7.0, 0)
+	nodo.add_child(pil)
+	if tipo == "zona":
+		var aro := MeshInstance3D.new()
+		var am := CylinderMesh.new()
+		am.top_radius = o.radio
+		am.bottom_radius = o.radio
+		am.height = 0.08
+		aro.mesh = am
+		var amat := StandardMaterial3D.new()
+		amat.albedo_color = Color(col.r, col.g, col.b, 0.22)
+		amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		aro.material_override = amat
+		aro.position = Vector3(0, 0.06, 0)
+		nodo.add_child(aro)
+	if tipo == "rescate" or tipo == "aviso":
+		var cuerpo := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = 0.26
+		cm.height = 1.4
+		cuerpo.mesh = cm
+		cuerpo.material_override = _mat(col.darkened(0.2))
+		cuerpo.position = Vector3(0, 0.7, 0)
+		nodo.add_child(cuerpo)
+		var cab := MeshInstance3D.new()
+		var hm := SphereMesh.new()
+		hm.radius = 0.2
+		hm.height = 0.4
+		cab.mesh = hm
+		cab.material_override = _mat(Color(0.75, 0.55, 0.42))
+		cab.position = Vector3(0, 1.55, 0)
+		nodo.add_child(cab)
+	if tipo == "sabotaje" or tipo == "zona":
+		var torre := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(0.8, 3.2, 0.8)
+		torre.mesh = tm
+		torre.material_override = _mat(Color(0.15, 0.17, 0.2))
+		torre.position = Vector3(0, 1.6, 0)
+		nodo.add_child(torre)
+		var luz := MeshInstance3D.new()
+		var lm := SphereMesh.new()
+		lm.radius = 0.35
+		lm.height = 0.7
+		luz.mesh = lm
+		luz.material_override = _mat(col, 4.0)
+		luz.position = Vector3(0, 3.4, 0)
+		nodo.add_child(luz)
+	var lb := Label3D.new()
+	lb.text = nombre
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.font_size = 44
+	lb.pixel_size = 0.01
+	lb.outline_size = 14
+	lb.modulate = col
+	lb.no_depth_test = true
+	lb.position = Vector3(0, 4.4, 0)
+	nodo.add_child(lb)
+	o.etiqueta = lb
+	objetivos.append(o)
+
+
+func actualizar_objetivos(delta: float) -> void:
+	if player == null:
+		return
+	for o in objetivos:
+		var ob: Objetivo = o
+		if ob.hecho:
+			continue
+		var d: float = Vector2(player.global_position.x - ob.nodo.global_position.x,
+			player.global_position.z - ob.nodo.global_position.z).length()
+		var dentro: bool = d <= ob.radio
+		var completo := false
+		if ob.meta <= 0.0:
+			completo = dentro
+		else:
+			if dentro:
+				ob.prog += delta
+			elif ob.tipo == "zona":
+				ob.prog = maxf(ob.prog - delta * 0.5, 0.0)
+			ob.etiqueta.text = "%s %d%%" % [ob.nombre, int(clampf(ob.prog / ob.meta, 0.0, 1.0) * 100.0)]
+			completo = ob.prog >= ob.meta
+		if completo:
+			ob.hecho = true
+			hechos += 1
+			Sfx.tocar(self, "recoger")
+			var pos: Vector3 = ob.nodo.global_position
+			ob.nodo.queue_free()
+			objetivo_completo.emit(ob.tipo, pos)
+
+
+## Texto de ayuda: distancia y hacia dónde queda el objetivo pendiente más cercano.
+func guia() -> String:
+	if player == null:
+		return ""
+	var mejor: Objetivo = null
+	var md := 1e9
+	for o in objetivos:
+		var ob: Objetivo = o
+		if ob.hecho:
+			continue
+		var d: float = ob.nodo.global_position.distance_to(player.global_position)
+		if d < md:
+			md = d
+			mejor = ob
+	if mejor == null:
+		return ""
+	var to: Vector3 = mejor.nodo.global_position - player.global_position
+	var loc: Vector3 = to.rotated(Vector3.UP, -player.yaw)
+	var a: float = rad_to_deg(atan2(loc.x, -loc.z))
+	var dir := "ADELANTE"
+	if absf(a) > 140.0:
+		dir = "ATRÁS"
+	elif a > 35.0:
+		dir = "A LA DERECHA"
+	elif a < -35.0:
+		dir = "A LA IZQUIERDA"
+	return "%d m · %s" % [int(md), dir]
+
+
+# ------------------------------------------------------------------ EMP
+func emp(pos: Vector3) -> void:
+	Sfx.tocar(self, "emp", -3.0)
+	var m := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	m.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.3, 0.8, 1.0, 0.35)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mat
+	add_child(m)
+	m.global_position = pos + Vector3(0, 1.0, 0)
+	m.scale = Vector3.ONE * 0.5
+	var tw := m.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(m, "scale", Vector3.ONE * 26.0, 0.5)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.5)
+	tw.chain().tween_callback(m.queue_free)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var en := e as Enemy
+		if en != null and en.global_position.distance_to(pos) < 27.0:
+			en.take_damage(40.0 if en.kind == "boss" else 70.0)
