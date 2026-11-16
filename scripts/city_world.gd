@@ -21,6 +21,8 @@ var player: Player
 var objetivos: Array = []
 var hechos := 0
 var pickups: Array = []
+var aliados: Array = []
+var amb_t := 1.0
 var idle := true
 var rng := RandomNumberGenerator.new()
 var flicker_lights: Array = []
@@ -402,6 +404,11 @@ func _process(delta: float) -> void:
 	if idle and player != null:
 		player.yaw += delta * 0.12
 	_actualizar_botiquines(delta)
+	if not idle:
+		amb_t -= delta
+		if amb_t <= 0.0:
+			amb_t = rng.randf_range(0.3, 0.9)
+			Sfx.tocar(self, "disparo", rng.randf_range(-30.0, -22.0))
 	var tms: float = float(Time.get_ticks_msec()) * 0.012
 	for i in flicker_lights.size():
 		var l: OmniLight3D = flicker_lights[i]
@@ -660,3 +667,56 @@ func emp(pos: Vector3) -> void:
 		var en := e as Enemy
 		if en != null and en.global_position.distance_to(pos) < 27.0:
 			en.take_damage(40.0 if en.kind == "boss" else 70.0)
+
+
+# ------------------------------------------------------------------ defensores del barrio
+func crear_aliados(n: int) -> void:
+	limpiar_aliados()
+	var roles: Array = ["milicia", "colectivo", "gente"]
+	for k in n:
+		var a := Aliado.new()
+		a.setup(str(roles[k % 3]), k)
+		add_child(a)
+		var ang: float = TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
+		var r: float = rng.randf_range(7.0, 15.0)
+		a.position = Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+		aliados.append(a)
+
+
+func limpiar_aliados() -> void:
+	for a in aliados:
+		if is_instance_valid(a):
+			(a as Node).queue_free()
+	aliados.clear()
+
+
+func disparo_aliado(desde: Vector3, objetivo: Node3D) -> void:
+	if objetivo == null or not is_instance_valid(objetivo):
+		return
+	var hasta: Vector3 = objetivo.global_position + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.5, 1.5))
+	var dist: float = hasta.distance_to(desde)
+	if dist < 0.5:
+		return
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.05, 0.05, dist)
+	m.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.5, 1.0, 0.6)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mat
+	add_child(m)
+	m.global_position = (desde + hasta) * 0.5
+	var up: Vector3 = Vector3.UP
+	if absf((hasta - desde).normalized().y) > 0.99:
+		up = Vector3.RIGHT
+	m.look_at(hasta, up)
+	var tw := m.create_tween()
+	tw.tween_interval(0.06)
+	tw.tween_callback(m.queue_free)
+	var d: float = 20.0
+	if player != null:
+		d = player.global_position.distance_to(desde)
+	Sfx.tocar(self, "disparo", clampf(-13.0 - d * 0.35, -40.0, -13.0))
+	if rng.randf() < 0.5 and objetivo.has_method("take_damage"):
+		objetivo.call("take_damage", 2.5)

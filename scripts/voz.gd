@@ -28,22 +28,12 @@ static func alternar() -> bool:
 	return activa
 
 
-static func _limpiar(t: String) -> String:
-	var s: String = t.replace("•", "").replace("\n", ". ").replace("  ", " ")
-	if s.length() > 500:
-		var corte: int = s.rfind(".", 500)
-		s = s.substr(0, corte if corte > 200 else 500)
-	return s.strip_edges()
-
-
 ## Dice un texto con la voz de "quien". Se encola detrás de lo que ya suena.
+## Los textos largos se parten en frases para que se lean completos.
 static func decir(texto: String, quien: String = "narrador") -> void:
 	if not activa:
 		return
 	_preparar()
-	var t: String = _limpiar(texto)
-	if t.length() < 2:
-		return
 	var h: int = absi(quien.hash())
 	var voz := ""
 	if _voces.size() > 0:
@@ -56,7 +46,27 @@ static func decir(texto: String, quien: String = "narrador") -> void:
 	if quien != "narrador":
 		tono = 0.7 + float(h % 75) / 100.0
 		vel = 1.05
-	DisplayServer.tts_speak(t, voz, 90, tono, vel, 0, false)
+	var t: String = texto.replace("•", "").replace("\n", ". ").replace("  ", " ").strip_edges()
+	var trozo := ""
+	for frase in t.split(". "):
+		var f: String = str(frase).strip_edges()
+		if f == "":
+			continue
+		if trozo.length() + f.length() > 260 and trozo != "":
+			DisplayServer.tts_speak(trozo, voz, 90, tono, vel, 0, false)
+			trozo = ""
+		trozo += f + ". "
+	if trozo.strip_edges().length() > 1:
+		DisplayServer.tts_speak(trozo, voz, 90, tono, vel, 0, false)
+
+
+## Grito de combate: solo suena si no hay otra voz hablando (para no acumular).
+static func grito(texto: String, quien: String) -> void:
+	if not activa:
+		return
+	if DisplayServer.tts_is_speaking():
+		return
+	decir(texto, quien)
 
 
 ## Una línea: si empieza con "Nombre: frase" habla el personaje, si no, el narrador.
@@ -82,5 +92,5 @@ static func leer(cuerpo: String) -> void:
 			continue
 		linea(s)
 		total += s.length()
-		if total > 700:
+		if total > 3000:
 			break

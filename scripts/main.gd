@@ -267,6 +267,7 @@ func _combat(i: int, extra: int) -> String:
 	touch.active = true
 	player.controls_enabled = true
 	world.idle = false
+	world.crear_aliados(clampi(4 + i, 4, 9))
 	hud.set_title("Cap. %d · %s" % [i + 1, mis["titulo"]])
 	hud.set_hp(player.hp, player.max_hp)
 	hud.radio(str(mis["voz"]))
@@ -370,6 +371,7 @@ func _combat(i: int, extra: int) -> String:
 	hud.set_objetivo("")
 	player.controls_enabled = false
 	world.limpiar_objetivos()
+	world.limpiar_aliados()
 	world.clear_enemies()
 	world.idle = true
 	Voz.parar()
