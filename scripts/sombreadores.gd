@@ -1,0 +1,92 @@
+class_name Sombreadores
+extends RefCounted
+## Materiales con sombreadores generados por código: fachadas con ventanas, asfalto con textura.
+
+static var _fachada: Shader
+static var _asfalto: Shader
+
+
+static func fachada(base: Color, ventana: Color, semilla: float) -> ShaderMaterial:
+	if _fachada == null:
+		_fachada = Shader.new()
+		_fachada.code = """
+shader_type spatial;
+uniform vec4 base_color : source_color = vec4(0.4, 0.4, 0.4, 1.0);
+uniform vec4 window_color : source_color = vec4(1.0, 0.85, 0.5, 1.0);
+uniform float seed = 0.0;
+varying vec3 vpos;
+varying vec3 vnorm;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453);
+}
+
+void vertex() {
+	vpos = VERTEX;
+	vnorm = NORMAL;
+}
+
+void fragment() {
+	vec3 n = abs(vnorm);
+	if (n.y > 0.9) {
+		ALBEDO = base_color.rgb * 0.75;
+		ROUGHNESS = 0.95;
+	} else {
+		vec2 uv = (n.x > n.z) ? vec2(vpos.z, vpos.y) : vec2(vpos.x, vpos.y);
+		vec2 g = uv / vec2(2.8, 3.4);
+		vec2 id = floor(g);
+		vec2 f = fract(g);
+		float win = step(0.2, f.x) * step(f.x, 0.8) * step(0.28, f.y) * step(f.y, 0.82);
+		float lit = step(0.58, hash(id));
+		float vari = 0.85 + 0.25 * hash(id + vec2(3.0, 7.0));
+		float manchas = 0.9 + 0.1 * hash(floor(uv * 2.0) + vec2(11.0, 5.0));
+		float marco = 1.0 - win;
+		vec3 vidrio = mix(vec3(0.04, 0.07, 0.11), window_color.rgb, lit);
+		ALBEDO = mix(base_color.rgb * vari * manchas, vidrio, win);
+		EMISSION = win * lit * window_color.rgb * 1.5;
+		ROUGHNESS = mix(0.95, 0.25, win);
+		METALLIC = win * 0.2;
+		// cornisa oscura entre pisos
+		float piso = smoothstep(0.0, 0.06, f.y) * (1.0 - smoothstep(0.94, 1.0, f.y));
+		ALBEDO *= mix(0.7, 1.0, piso * marco + win);
+	}
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _fachada
+	m.set_shader_parameter("base_color", base)
+	m.set_shader_parameter("window_color", ventana)
+	m.set_shader_parameter("seed", semilla)
+	return m
+
+
+static func asfalto(base: Color) -> ShaderMaterial:
+	if _asfalto == null:
+		_asfalto = Shader.new()
+		_asfalto.code = """
+shader_type spatial;
+uniform vec4 base_color : source_color = vec4(0.11, 0.11, 0.12, 1.0);
+varying vec3 wp;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	float grano = hash(floor(wp.xz * 14.0));
+	float mancha = hash(floor(wp.xz * 0.6));
+	float grieta = step(0.985, hash(floor(wp.xz * 3.0))) * 0.5;
+	vec3 c = base_color.rgb * (0.8 + 0.4 * grano) * (0.85 + 0.3 * mancha);
+	c -= vec3(grieta * 0.08);
+	ALBEDO = c;
+	ROUGHNESS = 0.9;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _asfalto
+	m.set_shader_parameter("base_color", base)
+	return m

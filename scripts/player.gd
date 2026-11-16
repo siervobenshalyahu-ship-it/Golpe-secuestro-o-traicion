@@ -35,6 +35,8 @@ var muzzle: Node3D
 var flash_mesh: MeshInstance3D
 var fire_cd := 0.0
 var walk_t := 0.0
+var pierna_i: Node3D
+var pierna_d: Node3D
 
 
 func setup(p: Dictionary) -> void:
@@ -144,14 +146,21 @@ func _build_body() -> void:
 		_mesh(body_root, visera, Vector3(0, 1.86, -0.3), _mat(Color(0.2, 0.4, 0.75)))
 
 	# Piernas y botas
-	var leg := BoxMesh.new()
-	leg.size = Vector3(0.18, 0.75, 0.2)
-	_mesh(body_root, leg, Vector3(-0.12, 0.4, 0), dark)
-	_mesh(body_root, leg, Vector3(0.12, 0.4, 0), dark)
+	var muslo := CapsuleMesh.new()
+	muslo.radius = 0.1
+	muslo.height = 0.78
 	var bota := BoxMesh.new()
 	bota.size = Vector3(0.2, 0.14, 0.32)
-	_mesh(body_root, bota, Vector3(-0.12, 0.07, -0.04), boot)
-	_mesh(body_root, bota, Vector3(0.12, 0.07, -0.04), boot)
+	pierna_i = Node3D.new()
+	pierna_i.position = Vector3(-0.12, 0.8, 0)
+	body_root.add_child(pierna_i)
+	_mesh(pierna_i, muslo, Vector3(0, -0.4, 0), dark)
+	_mesh(pierna_i, bota, Vector3(0, -0.74, -0.04), boot)
+	pierna_d = Node3D.new()
+	pierna_d.position = Vector3(0.12, 0.8, 0)
+	body_root.add_child(pierna_d)
+	_mesh(pierna_d, muslo, Vector3(0, -0.4, 0), dark)
+	_mesh(pierna_d, bota, Vector3(0, -0.74, -0.04), boot)
 
 	# Brazos sosteniendo el fusil
 	var brazo := BoxMesh.new()
@@ -238,8 +247,12 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.1:
 		walk_t += delta * (6.0 if crouching else 10.0)
 		body_root.position.y = absf(sin(walk_t)) * 0.05
+		pierna_i.rotation.x = sin(walk_t) * 0.7
+		pierna_d.rotation.x = -sin(walk_t) * 0.7
 	else:
 		body_root.position.y = 0.0
+		pierna_i.rotation.x = lerpf(pierna_i.rotation.x, 0.0, 10.0 * delta)
+		pierna_d.rotation.x = lerpf(pierna_d.rotation.x, 0.0, 10.0 * delta)
 
 	if crouching and regen > 0.0 and hp < max_hp:
 		heal(regen * delta)

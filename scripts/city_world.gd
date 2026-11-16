@@ -89,6 +89,24 @@ func _box(size: Vector3, pos: Vector3, color: Color, solid: bool = true, em: flo
 	return sb
 
 
+func _edificio(size: Vector3, pos: Vector3, color: Color, ventana: Color) -> Node3D:
+	var sb := StaticBody3D.new()
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = Sombreadores.fachada(color, ventana, rng.randf() * 50.0)
+	sb.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	sb.add_child(cs)
+	sb.position = pos
+	add_child(sb)
+	return sb
+
+
 func _shade(c: Color, f: float) -> Color:
 	return Color(clampf(c.r * f, 0.0, 1.0), clampf(c.g * f, 0.0, 1.0), clampf(c.b * f, 0.0, 1.0))
 
@@ -122,11 +140,16 @@ func _build_environment() -> void:
 	sun.light_energy = float(env_data["light"])
 	sun.rotation_degrees = Vector3(-48.0, 35.0, 0.0)
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 
 
 func _build_ground() -> void:
-	_box(Vector3(220, 1, 220), Vector3(0, -0.5, 0), Color(0.11, 0.11, 0.12))
+	var suelo: Node3D = _box(Vector3(220, 1, 220), Vector3(0, -0.5, 0), Color(0.11, 0.11, 0.12))
+	for hijo in suelo.get_children():
+		var mesh_i := hijo as MeshInstance3D
+		if mesh_i != null:
+			mesh_i.material_override = Sombreadores.asfalto(Color(0.11, 0.11, 0.12))
 	# Líneas de la calle
 	for i in range(-8, 9):
 		_box(Vector3(0.3, 0.03, 3.0), Vector3(0, 0.02, i * 6.0), Color(0.75, 0.7, 0.4), false)
@@ -151,18 +174,8 @@ func _build_city() -> void:
 		if lugar == "miraflores" and sin(ang) * r < -14.0:
 			continue
 		var pos := Vector3(cos(ang) * r, h * 0.5, sin(ang) * r)
-		var b: Node3D = _box(Vector3(w, h, d), pos, _shade(tint, rng.randf_range(0.75, 1.15)))
+		var b: Node3D = _edificio(Vector3(w, h, d), pos, _shade(tint, rng.randf_range(0.75, 1.15)), win)
 		b.rotation.y = -ang
-		# Ventanas encendidas en la cara que mira al centro (cara local -X)
-		for k in 9:
-			if rng.randf() < 0.6:
-				var wm := MeshInstance3D.new()
-				var wb := BoxMesh.new()
-				wb.size = Vector3(0.12, 1.0, 1.4)
-				wm.mesh = wb
-				wm.material_override = _mat(win, 2.5)
-				wm.position = Vector3(-w * 0.5 - 0.05, rng.randf_range(-h * 0.4, h * 0.4), rng.randf_range(-d * 0.4, d * 0.4))
-				b.add_child(wm)
 		# Azotea: aire acondicionado y antena con luz roja
 		var ac := MeshInstance3D.new()
 		var acm := BoxMesh.new()
@@ -202,8 +215,9 @@ func _build_city() -> void:
 		var ang2: float = TAU * float(i) / 26.0 + rng.randf_range(-0.1, 0.1)
 		var r2: float = rng.randf_range(62.0, 95.0)
 		var h2: float = rng.randf_range(20.0, 60.0)
-		_box(Vector3(rng.randf_range(10.0, 20.0), h2, rng.randf_range(10.0, 20.0)),
-			Vector3(cos(ang2) * r2, h2 * 0.5, sin(ang2) * r2), _shade(tint, 0.55), false)
+		var lejos: Node3D = _edificio(Vector3(rng.randf_range(10.0, 20.0), h2, rng.randf_range(10.0, 20.0)),
+			Vector3(cos(ang2) * r2, h2 * 0.5, sin(ang2) * r2), _shade(tint, 0.55), win)
+		lejos.rotation.y = -ang2
 
 
 func _build_props() -> void:
