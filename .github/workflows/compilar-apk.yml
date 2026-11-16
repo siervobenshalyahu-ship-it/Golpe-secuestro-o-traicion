@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -55,3 +58,11 @@ jobs:
         with:
           name: golpe-apk
           path: build/golpe.apk
+
+      - name: Publicar el APK en una descarga fija
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-ultimo
+          name: APK más reciente
+          prerelease: true
+          files: build/golpe.apk
