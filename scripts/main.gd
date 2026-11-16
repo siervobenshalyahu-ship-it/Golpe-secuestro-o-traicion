@@ -58,7 +58,7 @@ func _play_chapter(i: int) -> void:
 	var prot: Dictionary = prots[GameState.protagonist]
 
 	# 1. Salto de tiempo (la historia ya viene reescrita por tus decisiones)
-	var skip_body := "%s\n%s" % [ch["time_sub"], ch["place"]]
+	var skip_body := "%s\n%s" % [ch["time_sub"], str(Misiones.para(i)["sitio"])]
 	var between: String = StoryData.between_text(i, GameState.stats)
 	if between != "":
 		skip_body += "\n\n" + between
@@ -67,7 +67,9 @@ func _play_chapter(i: int) -> void:
 	# 2. Escenario 3D (queda de fondo mientras lees)
 	world = CityWorld.new()
 	add_child(world)
-	world.build(ch["env"], prot)
+	var mis0: Dictionary = Misiones.para(i)
+	world.build(ch["env"], prot, str(mis0["lugar"]), int(mis0["aa"]))
+	world.heli_derribado.connect(_on_heli_derribado)
 	world.idle = true
 
 	# 3. Resumen
@@ -187,6 +189,11 @@ func _play_chapter(i: int) -> void:
 var _jefe_ya := false
 
 
+func _on_heli_derribado() -> void:
+	hud.aviso("¡Helicóptero derribado!")
+	Voz.grito("¡Le dieron! ¡Cae el helicóptero! ¡Viva la antiaérea!", "milicia 1")
+
+
 func _on_objetivo(tipo: String, _pos: Vector3) -> void:
 	var nombre: String = str(prots[GameState.protagonist]["name"])
 	match tipo:
@@ -242,7 +249,7 @@ func _combat(i: int, extra: int) -> String:
 	total += mini(GameState.get_stat("hidden"), 4)
 	total = maxi(total, 3)
 
-	var heli: int = int(cdata["heli"])
+	var heli: int = int(cdata["heli"]) + (1 if int(mis["aa"]) > 0 else 0) + (1 if str(mis["lugar"]) == "miraflores" else 0)
 	var queue: Array = []
 	for n in total:
 		queue.append("drone")

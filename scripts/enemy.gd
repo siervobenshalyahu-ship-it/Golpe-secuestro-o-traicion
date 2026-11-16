@@ -22,6 +22,7 @@ var spinners: Array = []
 var luz: MeshInstance3D
 var luz_mat: StandardMaterial3D
 var summon_t := 10.0
+var humo: CPUParticles3D
 
 
 func setup(k: String, tgt: Player, w: Node3D) -> void:
@@ -224,6 +225,30 @@ func _physics_process(delta: float) -> void:
 	for s in spinners:
 		var sn: Node3D = s
 		sn.rotation.y += delta * 30.0
+	if humo == null and kind != "drone" and hp < max_hp * 0.55:
+		humo = CPUParticles3D.new()
+		humo.amount = 24
+		humo.lifetime = 1.6
+		humo.direction = Vector3.UP
+		humo.spread = 25.0
+		humo.initial_velocity_min = 0.5
+		humo.initial_velocity_max = 1.5
+		humo.gravity = Vector3(0, 0.3, 0)
+		var hm := SphereMesh.new()
+		hm.radius = 0.35
+		hm.height = 0.7
+		humo.mesh = hm
+		var hmat := StandardMaterial3D.new()
+		hmat.vertex_color_use_as_albedo = true
+		hmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		humo.material_override = hmat
+		var hg := Gradient.new()
+		hg.set_color(0, Color(0.1, 0.1, 0.1, 0.9))
+		hg.set_color(1, Color(0.3, 0.3, 0.3, 0.0))
+		humo.color_ramp = hg
+		humo.position = Vector3(0, 0.6, 1.0)
+		add_child(humo)
 	if luz_mat != null:
 		luz_mat.emission_energy_multiplier = 1.0 + 4.0 * absf(sin(t * 6.0))
 

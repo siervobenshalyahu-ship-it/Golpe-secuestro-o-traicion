@@ -4,6 +4,7 @@ extends Node3D
 ## fuego, niebla y explosiones lejanas. El aspecto cambia en cada capítulo.
 
 signal objetivo_completo(tipo: String, pos: Vector3)
+signal heli_derribado
 
 
 class Objetivo extends RefCounted:
@@ -28,15 +29,25 @@ var rng := RandomNumberGenerator.new()
 var flicker_lights: Array = []
 var blast_t := 3.0
 var env_data: Dictionary = {}
+var lugar := "barrio"
+var salida_pos := Vector3(18.0, 0.0, 0.0)
+var antiaereos: Array = []
 
 
-func build(env: Dictionary, pdata: Dictionary) -> void:
+func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: int = 0) -> void:
 	env_data = env
+	lugar = sitio
 	rng.randomize()
 	_build_environment()
 	_build_ground()
 	_build_city()
 	_build_props()
+	if lugar == "miraflores":
+		_build_miraflores()
+		salida_pos = Vector3(0.0, 0.0, -21.0)
+	elif lugar == "avenida":
+		_build_avenida()
+	_build_antiaereos(n_aa)
 	player = Player.new()
 	player.setup(pdata)
 	add_child(player)
@@ -137,6 +148,8 @@ func _build_city() -> void:
 		var w: float = rng.randf_range(8.0, 14.0)
 		var d: float = rng.randf_range(8.0, 14.0)
 		var h: float = rng.randf_range(10.0, 34.0)
+		if lugar == "miraflores" and sin(ang) * r < -14.0:
+			continue
 		var pos := Vector3(cos(ang) * r, h * 0.5, sin(ang) * r)
 		var b: Node3D = _box(Vector3(w, h, d), pos, _shade(tint, rng.randf_range(0.75, 1.15)))
 		b.rotation.y = -ang
@@ -294,7 +307,7 @@ func _build_props() -> void:
 
 
 # ------------------------------------------------------------------ efectos
-func _llamas(pos: Vector3) -> void:
+func _llamas(pos: Vector3, padre: Node = null) -> void:
 	var ps := CPUParticles3D.new()
 	ps.amount = 20
 	ps.lifetime = 1.3
@@ -317,11 +330,15 @@ func _llamas(pos: Vector3) -> void:
 	g.set_color(1, Color(0.15, 0.15, 0.15, 0.0))
 	ps.color_ramp = g
 	ps.position = pos
-	add_child(ps)
+	if padre != null:
+		padre.add_child(ps)
+	else:
+		add_child(ps)
 
 
-func spawn_explosion(pos: Vector3, size: float) -> void:
-	Sfx.tocar(self, "explosion", -4.0 if size > 4.0 else -9.0)
+func spawn_explosion(pos: Vector3, size: float, sonido: bool = true) -> void:
+	if sonido:
+		Sfx.tocar(self, "explosion", -4.0 if size > 4.0 else -9.0)
 	var deb := CPUParticles3D.new()
 	deb.one_shot = true
 	deb.emitting = true
@@ -381,6 +398,10 @@ func spawn_enemy(kind: String) -> void:
 	if kind == "boss":
 		e.global_position = player.global_position + Vector3(cos(ang) * 30.0, 14.0, sin(ang) * 30.0)
 	e.died.connect(func(pos: Vector3):
+		if kind == "heli":
+			spawn_wreck(pos)
+			heli_derribado.emit()
+			return
 		spawn_explosion(pos, 8.0 if kind == "boss" else (5.0 if big else 2.5))
 		if kind == "boss":
 			spawn_explosion(pos + Vector3(3, 1, 0), 6.0)
@@ -480,7 +501,7 @@ func crear_objetivos(tipo: String, n: int, nombre: String, secs: float = 0.0) ->
 		var r: float = rng.randf_range(9.0, 19.0)
 		var p := Vector3(cos(ang) * r, 0.0, sin(ang) * r)
 		if tipo == "salida":
-			p = Vector3(18.0, 0.0, 0.0)
+			p = salida_pos
 		elif tipo == "zona":
 			p = Vector3(cos(base_ang) * 10.0, 0.0, sin(base_ang) * 10.0)
 		_nuevo_objetivo(tipo, p, nombre, secs)
@@ -720,3 +741,192 @@ func disparo_aliado(desde: Vector3, objetivo: Node3D) -> void:
 	Sfx.tocar(self, "disparo", clampf(-13.0 - d * 0.35, -40.0, -13.0))
 	if rng.randf() < 0.5 and objetivo.has_method("take_damage"):
 		objetivo.call("take_damage", 2.5)
+
+
+# ------------------------------------------------------------------ baterías antiaéreas
+func _build_antiaereos(n: int) -> void:
+	for k in n:
+		var a := AntiAereo.new()
+		add_child(a)
+		var ang: float = TAU * (float(k) + 0.5) / float(maxi(n, 1)) + 0.4
+		var r: float = rng.randf_range(13.0, 17.0)
+		a.position = Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+		antiaereos.append(a)
+
+
+func disparo_antiaereo(desde: Vector3, objetivo: Node3D) -> void:
+	if objetivo == null or not is_instance_valid(objetivo):
+		return
+	var hasta: Vector3 = objetivo.global_position + Vector3(rng.randf_range(-1.2, 1.2), rng.randf_range(-0.8, 0.8), rng.randf_range(-1.2, 1.2))
+	var dist: float = hasta.distance_to(desde)
+	if dist < 1.0:
+		return
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 0.12, dist)
+	m.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.55, 0.15)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.5, 0.1)
+	mat.emission_energy_multiplier = 3.0
+	m.material_override = mat
+	add_child(m)
+	m.global_position = (desde + hasta) * 0.5
+	var up: Vector3 = Vector3.UP
+	if absf((hasta - desde).normalized().y) > 0.99:
+		up = Vector3.RIGHT
+	m.look_at(hasta, up)
+	var tw := m.create_tween()
+	tw.tween_interval(0.1)
+	tw.tween_callback(m.queue_free)
+	var d: float = 20.0
+	if player != null:
+		d = player.global_position.distance_to(desde)
+	Sfx.tocar(self, "canon", clampf(-8.0 - d * 0.2, -34.0, -8.0))
+	if rng.randf() < 0.65 and objetivo.has_method("take_damage"):
+		var en := objetivo as Enemy
+		var dano_hit: float = 6.0 if (en != null and en.kind == "boss") else 16.0
+		objetivo.call("take_damage", dano_hit)
+		spawn_explosion(hasta, 1.4, false)
+
+
+## Un helicóptero derribado cae girando, echando fuego y humo, y explota al tocar el suelo.
+func spawn_wreck(pos: Vector3) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	n.global_position = pos
+	var cuerpo := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = 0.95
+	cm.height = 4.0
+	cuerpo.mesh = cm
+	cuerpo.material_override = _mat(Color(0.1, 0.1, 0.12))
+	cuerpo.rotation.x = PI * 0.5
+	n.add_child(cuerpo)
+	var cola := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(0.35, 0.4, 3.6)
+	cola.mesh = tm
+	cola.material_override = _mat(Color(0.1, 0.1, 0.12))
+	cola.position = Vector3(0, 0.3, 3.7)
+	n.add_child(cola)
+	var rotor := MeshInstance3D.new()
+	var rm := BoxMesh.new()
+	rm.size = Vector3(9.0, 0.05, 0.35)
+	rotor.mesh = rm
+	rotor.material_override = _mat(Color(0.3, 0.3, 0.33))
+	rotor.position = Vector3(0, 1.2, 0)
+	n.add_child(rotor)
+	_llamas(Vector3(0, 0.4, 0.8), n)
+	Sfx.tocar(self, "explosion", -8.0)
+	var dur: float = clampf(pos.y / 7.0, 0.9, 2.2)
+	var tw := n.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(n, "global_position:y", 0.8, dur).set_ease(Tween.EASE_IN)
+	tw.tween_property(n, "rotation:y", 14.0, dur)
+	tw.tween_property(n, "rotation:z", 1.1, dur)
+	tw.tween_property(rotor, "rotation:y", 40.0, dur)
+	tw.chain().tween_callback(func():
+		spawn_explosion(n.global_position, 8.0)
+		n.queue_free()
+	)
+
+
+# ------------------------------------------------------------------ lugares
+func _palma(p: Vector3) -> void:
+	var alto: float = rng.randf_range(5.0, 7.5)
+	var tr := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.18
+	tm.bottom_radius = 0.28
+	tm.height = alto
+	tr.mesh = tm
+	tr.material_override = _mat(Color(0.35, 0.26, 0.16))
+	tr.position = p + Vector3(0, alto * 0.5, 0)
+	add_child(tr)
+	for k in 7:
+		var hoja := MeshInstance3D.new()
+		var hm := BoxMesh.new()
+		hm.size = Vector3(0.35, 0.06, 3.2)
+		hoja.mesh = hm
+		hoja.material_override = _mat(Color(0.12, 0.4, 0.15))
+		hoja.position = p + Vector3(0, alto + 0.1, 0)
+		hoja.rotation_degrees = Vector3(-25.0, float(k) * 51.0, 0.0)
+		hoja.translate_object_local(Vector3(0, 0, -1.4))
+		add_child(hoja)
+
+
+func _build_avenida() -> void:
+	# Avenida con palmeras, quioscos y un autobús abandonado
+	for k in range(-5, 6):
+		_palma(Vector3(-7.0, 0.0, float(k) * 7.5))
+		_palma(Vector3(7.0, 0.0, float(k) * 7.5))
+	_box(Vector3(2.4, 2.6, 6.0), Vector3(-12.0, 1.3, 10.0), Color(0.9, 0.75, 0.1))
+	_box(Vector3(2.4, 0.3, 6.0), Vector3(-12.0, 2.75, 10.0), Color(0.15, 0.15, 0.17))
+	for k in 3:
+		_box(Vector3(2.0, 2.2, 2.0), Vector3(12.0, 1.1, -6.0 + float(k) * 8.0), Color(0.75, 0.2, 0.15))
+
+
+func _build_miraflores() -> void:
+	var crema := Color(0.93, 0.88, 0.68)
+	var blanco := Color(0.95, 0.95, 0.92)
+	# Palacio: bloque principal, techo rojo, columnas, ventanas, torre con cúpula
+	_box(Vector3(46, 10, 14), Vector3(0, 5, -32), crema)
+	_box(Vector3(47, 1.2, 15), Vector3(0, 10.6, -32), Color(0.45, 0.15, 0.1), false)
+	for k in 13:
+		_box(Vector3(0.8, 9.0, 0.8), Vector3(-19.2 + float(k) * 3.2, 4.5, -24.6), blanco)
+	_box(Vector3(46, 0.6, 2.4), Vector3(0, 9.3, -24.2), blanco, false)
+	for fila in 2:
+		for k in 14:
+			var lit: bool = rng.randf() < 0.4
+			_box(Vector3(1.2, 1.8, 0.1), Vector3(-20.0 + float(k) * 3.1, 3.0 + float(fila) * 4.2, -24.95),
+				Color(1.0, 0.85, 0.5) if lit else Color(0.1, 0.15, 0.25), false, 2.0 if lit else 0.0)
+	_box(Vector3(9, 9, 9), Vector3(0, 14.5, -32), crema, false)
+	var cup := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 4.6
+	sm.height = 4.6
+	cup.mesh = sm
+	cup.material_override = _mat(Color(0.2, 0.45, 0.4))
+	cup.position = Vector3(0, 19.0, -32)
+	add_child(cup)
+	# Puerta principal
+	_box(Vector3(4.0, 5.0, 0.2), Vector3(0, 2.5, -24.9), Color(0.25, 0.15, 0.1), false)
+	# Astas con bandera
+	var cols: Array = [Color(0.95, 0.8, 0.1), Color(0.1, 0.25, 0.7), Color(0.8, 0.1, 0.1)]
+	for sx in [-11.0, 11.0]:
+		_box(Vector3(0.18, 14.0, 0.18), Vector3(sx, 7.0, -18.0), Color(0.8, 0.8, 0.82), false)
+		for fi in 3:
+			_box(Vector3(2.8, 0.45, 0.06), Vector3(sx + 1.5, 13.2 - float(fi) * 0.45, -18.0), cols[fi], false)
+	# Reja frontal con entrada abierta (hueco en el centro)
+	for sx in [-15.0, 15.0]:
+		_box(Vector3(18.0, 1.6, 0.3), Vector3(sx, 0.8, -14.0), Color(0.12, 0.12, 0.14))
+	# Sacos de arena en la entrada
+	for sx in [-5.5, 5.5]:
+		for k in 3:
+			_box(Vector3(1.4, 0.55, 0.6), Vector3(sx, 0.28 + float(k) * 0.55, -13.2), Color(0.55, 0.48, 0.32))
+	# Fuente en la plaza
+	var fu := MeshInstance3D.new()
+	var fc := CylinderMesh.new()
+	fc.top_radius = 2.6
+	fc.bottom_radius = 2.8
+	fc.height = 0.7
+	fu.mesh = fc
+	fu.material_override = _mat(Color(0.6, 0.6, 0.62))
+	fu.position = Vector3(0, 0.35, -6.0)
+	add_child(fu)
+	var agua := MeshInstance3D.new()
+	var ac := CylinderMesh.new()
+	ac.top_radius = 2.3
+	ac.bottom_radius = 2.3
+	ac.height = 0.05
+	agua.mesh = ac
+	agua.material_override = _mat(Color(0.2, 0.5, 0.8), 1.2)
+	agua.position = Vector3(0, 0.72, -6.0)
+	add_child(agua)
+	# Palmeras en la plaza
+	for k in 8:
+		var a: float = TAU * float(k) / 8.0
+		_palma(Vector3(cos(a) * 12.0, 0.0, -9.5 + sin(a) * 4.5))

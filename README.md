@@ -31,6 +31,7 @@ Obra de ficción inspirada en hechos reales. Los personajes son inventados y el 
 - Cada capítulo: salto de tiempo, resumen, mensajes del teléfono (¿en cuál confías?), interludio (minijuego de radio o de señales de luz), misión 3D, decisión e infiltrado.
 - Misiones: avisar a los vecinos, defender una antena, apagar antenas de control, rescatar civiles, cruzar hasta el refugio y combatir al Dron Nodriza (jefe).
 - Te acompañan milicianos, colectivos y gente del barrio: disparan a los drones y gritan consignas (se oyen tiros y gritos).
+- Lugares: barrio, avenida y la plaza del Palacio de Miraflores. Las baterías antiaéreas derriban helicópteros: los ves caer en llamas.
 - Botón **EMP** (o tecla E): onda que daña a los drones cercanos, se recarga en 14 s. Los drones sueltan botiquines.
 - Siete capítulos, con el tiempo pasando entre uno y otro: +9 días, +6 semanas, +4 meses, +8 meses, +1 año.
 - Cuatro protagonistas con estadísticas distintas: miliciano, colectivo, soldado y hombre de a pie.
