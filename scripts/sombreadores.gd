@@ -94,7 +94,7 @@ void fragment() {
 
 
 ## Ropa para el maniquí (que es de una sola pieza): camisa, pantalón, botas y piel según la altura del cuerpo.
-static func ropa(camisa: Color, pantalon: Color, piel: Color, camuflaje: bool = false, manga: float = 0.62) -> ShaderMaterial:
+static func ropa(camisa: Color, pantalon: Color, piel: Color, camuflaje: bool = false, manga: float = 0.62, interior: bool = false) -> ShaderMaterial:
 	if _ropa == null:
 		_ropa = Shader.new()
 		_ropa.code = """
@@ -104,6 +104,7 @@ uniform vec4 pantalon : source_color = vec4(0.15, 0.17, 0.25, 1.0);
 uniform vec4 piel : source_color = vec4(0.72, 0.52, 0.4, 1.0);
 uniform float camo = 0.0;
 uniform float manga = 0.62;
+uniform float interior = 0.0;
 varying vec3 lp;
 
 vec3 camuflar(vec3 base, vec3 p) {
@@ -137,6 +138,9 @@ void fragment() {
 			if (camo > 0.5) {
 				c = camuflar(c, lp);
 			}
+			if (interior > 0.5 && y > 1.3 && abs(lp.x) < 0.075 && lp.z > 0.0) {
+				c = vec3(0.8, 0.07, 0.07);
+			}
 		}
 	}
 	if (y > 0.89 && y < 0.95) {
@@ -153,4 +157,5 @@ void fragment() {
 	m.set_shader_parameter("piel", piel)
 	m.set_shader_parameter("camo", 1.0 if camuflaje else 0.0)
 	m.set_shader_parameter("manga", manga)
+	m.set_shader_parameter("interior", 1.0 if interior else 0.0)
 	return m

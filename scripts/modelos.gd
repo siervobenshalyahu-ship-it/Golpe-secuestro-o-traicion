@@ -132,10 +132,13 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 	var pantalon := Color(0.14, 0.18, 0.3)
 	var camuflado := false
 	var manga := 0.62
-	var militar := rol == "Militar" or rol == "Soldado del ejército"
-	if rol == "Miliciano":
-		camisa = Color(0.8, 0.07, 0.07)
-		pantalon = Color(0.2, 0.26, 0.17)
+	var militar := rol == "Soldado del ejército"
+	var caqui := rol == "Miliciano" or rol == "Militar"
+	if caqui:
+		# Uniforme caqui de la milicia, con franela roja debajo
+		camisa = Color(0.62, 0.58, 0.42)
+		pantalon = Color(0.56, 0.52, 0.38)
+		manga = 0.9
 	elif rol == "Colectivo":
 		pantalon = Color(0.07, 0.07, 0.08)
 	elif militar:
@@ -143,7 +146,7 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		manga = 0.9
 		camisa = Color(0.28, 0.33, 0.2)
 		pantalon = Color(0.26, 0.31, 0.19)
-	var ropa: ShaderMaterial = Sombreadores.ropa(camisa, pantalon, Color(0.72, 0.52, 0.4), camuflado, manga)
+	var ropa: ShaderMaterial = Sombreadores.ropa(camisa, pantalon, Color(0.72, 0.52, 0.4), camuflado, manga, caqui)
 	for mi in esc.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = ropa
 	var ap := esc.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -160,7 +163,7 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 	var gorro: MeshInstance3D
 	var altura := 0.19
 	var inclina := Basis.IDENTITY
-	if rol == "Miliciano" or rol == "Militar":
+	if rol == "Militar":
 		# Boina roja ladeada
 		var bo := SphereMesh.new()
 		bo.radius = 0.17
@@ -168,6 +171,19 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		gorro = _pieza(bo, Color(0.78, 0.05, 0.05))
 		altura = 0.16
 		inclina = Basis.from_euler(Vector3(0.0, 0.0, 0.22))
+	elif rol == "Miliciano":
+		# Gorra caqui con visera
+		var cg := CylinderMesh.new()
+		cg.top_radius = 0.15
+		cg.bottom_radius = 0.155
+		cg.height = 0.1
+		gorro = _pieza(cg, Color(0.6, 0.56, 0.4))
+		var vi := BoxMesh.new()
+		vi.size = Vector3(0.2, 0.015, 0.11)
+		var visera: MeshInstance3D = _pieza(vi, Color(0.5, 0.46, 0.33))
+		visera.position = Vector3(0, -0.035, 0.17)
+		gorro.add_child(visera)
+		altura = 0.15
 	elif rol == "Colectivo":
 		var sm := SphereMesh.new()
 		sm.radius = 0.14
