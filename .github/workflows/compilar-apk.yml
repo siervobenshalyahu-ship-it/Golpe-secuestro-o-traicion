@@ -45,6 +45,9 @@ jobs:
       - name: Importar el proyecto
         run: godot --headless --verbose --import || true
 
+      - name: Diagnóstico de personajes
+        run: godot --headless --script res://tools/diagnostico.gd 2>&1 | grep -i "DIAG\|ERROR" | head -40 || true
+
       - name: Exportar el APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore

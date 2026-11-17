@@ -4,6 +4,7 @@ extends RefCounted
 
 static var _fachada: Shader
 static var _asfalto: Shader
+static var _ropa: Shader
 
 
 static func fachada(base: Color, ventana: Color, semilla: float) -> ShaderMaterial:
@@ -89,4 +90,44 @@ void fragment() {
 	var m := ShaderMaterial.new()
 	m.shader = _asfalto
 	m.set_shader_parameter("base_color", base)
+	return m
+
+
+## Ropa para el maniquí (que es de una sola pieza): camisa, pantalón, botas y piel según la altura del cuerpo.
+static func ropa(camisa: Color, pantalon: Color, piel: Color) -> ShaderMaterial:
+	if _ropa == null:
+		_ropa = Shader.new()
+		_ropa.code = """
+shader_type spatial;
+uniform vec4 camisa : source_color = vec4(0.5, 0.2, 0.2, 1.0);
+uniform vec4 pantalon : source_color = vec4(0.15, 0.17, 0.25, 1.0);
+uniform vec4 piel : source_color = vec4(0.72, 0.52, 0.4, 1.0);
+varying vec3 lp;
+
+void vertex() {
+	lp = VERTEX;
+}
+
+void fragment() {
+	float y = lp.y;
+	vec3 c = piel.rgb;
+	if (y < 0.09) {
+		c = vec3(0.05, 0.05, 0.06);
+	} else if (y < 0.93) {
+		c = pantalon.rgb;
+	} else if (y < 1.5) {
+		c = camisa.rgb;
+	}
+	if (y > 0.89 && y < 0.95) {
+		c = vec3(0.07, 0.06, 0.05);
+	}
+	ALBEDO = c;
+	ROUGHNESS = 0.8;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _ropa
+	m.set_shader_parameter("camisa", camisa)
+	m.set_shader_parameter("pantalon", pantalon)
+	m.set_shader_parameter("piel", piel)
 	return m

@@ -83,13 +83,19 @@ static func humano(color: Color, rol: String, arma: String) -> Node3D:
 	var raiz := Node3D.new()
 	esc.rotation.y = PI
 	raiz.add_child(esc)
+	var pantalon := Color(0.14, 0.18, 0.3)
+	if rol == "Miliciano":
+		pantalon = Color(0.22, 0.28, 0.18)
+	elif rol == "Colectivo":
+		pantalon = Color(0.07, 0.07, 0.08)
+	elif rol == "Soldado del ejército":
+		pantalon = Color(0.2, 0.3, 0.17)
+	var ropa: ShaderMaterial = Sombreadores.ropa(color, pantalon, Color(0.72, 0.52, 0.4))
 	for mi in esc.find_children("*", "MeshInstance3D", true, false):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = color
-		m.roughness = 0.75
-		(mi as MeshInstance3D).material_override = m
+		(mi as MeshInstance3D).material_override = ropa
 	var ap := esc.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap != null:
+		ap.active = true
 		raiz.set_meta("anim", ap)
 
 	var cabeza: Vector3 = Vector3.ZERO
