@@ -150,16 +150,20 @@ func _build_ground() -> void:
 		var mesh_i := hijo as MeshInstance3D
 		if mesh_i != null:
 			mesh_i.material_override = Sombreadores.asfalto(Color(0.11, 0.11, 0.12))
-	# Líneas de la calle
-	for i in range(-8, 9):
-		_box(Vector3(0.3, 0.03, 3.0), Vector3(0, 0.02, i * 6.0), Color(0.75, 0.7, 0.4), false)
-	# Pasos de cebra
-	for zz in [-18.0, 18.0]:
-		for k in range(-4, 5):
-			_box(Vector3(0.7, 0.03, 2.2), Vector3(k * 1.3, 0.025, zz), Color(0.8, 0.8, 0.78), false)
+	var con_kit: bool = ResourceLoader.exists("res://assets/calles/road-straight.glb")
+	if not con_kit:
+		# Líneas de la calle
+		for i in range(-8, 9):
+			_box(Vector3(0.3, 0.03, 3.0), Vector3(0, 0.02, i * 6.0), Color(0.75, 0.7, 0.4), false)
+		# Pasos de cebra
+		for zz in [-18.0, 18.0]:
+			for k in range(-4, 5):
+				_box(Vector3(0.7, 0.03, 2.2), Vector3(k * 1.3, 0.025, zz), Color(0.8, 0.8, 0.78), false)
 	# Aceras
 	_box(Vector3(5, 0.25, 220), Vector3(-9, 0.12, 0), Color(0.22, 0.22, 0.23), false)
 	_box(Vector3(5, 0.25, 220), Vector3(9, 0.12, 0), Color(0.22, 0.22, 0.23), false)
+	if con_kit:
+		_calles_kenney()
 
 
 func _build_city() -> void:
@@ -220,20 +224,86 @@ func _build_city() -> void:
 		lejos.rotation.y = -ang2
 
 
+## Pone un modelo 3D. esc > 0: escala fija; esc < 0: se escala para que su lado mayor mida -esc metros.
+func _modelo(ruta: String, pos: Vector3, rot_y: float = 0.0, esc: float = 1.0, solido: bool = false) -> Node3D:
+	var m: Node3D = Modelos.cargar(ruta)
+	if m == null:
+		return null
+	var a: AABB = Modelos.caja(m)
+	var e: float = esc
+	if esc < 0.0:
+		var mayor: float = maxf(a.size.x, maxf(a.size.y, a.size.z))
+		e = (-esc / mayor) if mayor > 0.0 else 1.0
+	var cont: Node3D
+	if solido:
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = a.size * e
+		cs.shape = bs
+		cs.position = a.get_center() * e
+		sb.add_child(cs)
+		cont = sb
+	else:
+		cont = Node3D.new()
+	m.scale = Vector3(e, e, e)
+	# apoyar sobre el suelo
+	m.position.y = -a.position.y * e
+	cont.add_child(m)
+	cont.position = pos
+	cont.rotation_degrees.y = rot_y
+	add_child(cont)
+	return cont
+
+
+const TILE := 12.0
+
+
+func _calles_kenney() -> void:
+	var base := "res://assets/calles/"
+	for k in range(-9, 10):
+		var nombre := "road-crossing" if (k == 2 or k == -2) else "road-straight"
+		_modelo(base + nombre + ".glb", Vector3(0, 0, float(k) * TILE), 90.0, TILE)
+	# Farolas a ambos lados, con el brazo hacia la calle
+	for k in range(-4, 5):
+		var lado: float = 1.0 if k % 2 == 0 else -1.0
+		_modelo(base + "light-square.glb", Vector3(lado * 5.7, 0, float(k) * 22.0 + 6.0), 90.0 * lado, TILE)
+	# Semáforos en los pasos de peatones
+	for zz in [-26.0, 26.0]:
+		_modelo(base + "traffic-light.glb", Vector3(5.6, 0, zz), 0.0, TILE)
+		_modelo(base + "traffic-light.glb", Vector3(-5.6, 0, -zz), 180.0, TILE)
+	# Postes de electricidad
+	for k in range(-3, 4):
+		_modelo(base + "electricity-pole.glb", Vector3(-6.6, 0, float(k) * 30.0 + 12.0), 0.0, TILE)
+	# Conos y vallas de obra alrededor de la zona de combate
+	for k in 8:
+		var a: float = TAU * float(k) / 8.0 + rng.randf_range(-0.2, 0.2)
+		var r: float = rng.randf_range(5.0, 11.0)
+		_modelo(base + "construction-cone.glb", Vector3(cos(a) * r, 0, sin(a) * r), rng.randf() * 360.0, 10.0)
+	# Contenedores de basura
+	for k in 4:
+		var zz2: float = (float(k) - 1.5) * 24.0
+		_modelo(base + "dumpster.glb", Vector3(7.6 if k % 2 == 0 else -7.6, 0, zz2), 90.0, 8.0, true)
+
+
 func _build_props() -> void:
 	var metal := Color(0.22, 0.26, 0.24)
 	# Barricadas
 	for i in 11:
 		var ang: float = rng.randf() * TAU
 		var r: float = rng.randf_range(6.0, 16.0)
-		var bar: Node3D = _box(Vector3(4.5, 1.1, 0.7), Vector3(cos(ang) * r, 0.55, sin(ang) * r), metal)
-		bar.rotation.y = rng.randf() * PI
+		var bar: Node3D = _modelo("res://assets/calles/construction-barrier.glb", Vector3(cos(ang) * r, 0, sin(ang) * r), rng.randf() * 180.0, -4.2, true)
+		if bar == null:
+			bar = _box(Vector3(4.5, 1.1, 0.7), Vector3(cos(ang) * r, 0.55, sin(ang) * r), metal)
+			bar.rotation.y = rng.randf() * PI
 	# Cajas
 	for i in 9:
 		var ang: float = rng.randf() * TAU
 		var r: float = rng.randf_range(5.0, 18.0)
-		var cr: Node3D = _box(Vector3(1.2, 1.2, 1.2), Vector3(cos(ang) * r, 0.6, sin(ang) * r), Color(0.35, 0.26, 0.16))
-		cr.rotation.y = rng.randf() * PI
+		var cr: Node3D = _modelo("res://assets/armas/crate-medium.glb", Vector3(cos(ang) * r, 0, sin(ang) * r), rng.randf() * 360.0, -1.9, true)
+		if cr == null:
+			cr = _box(Vector3(1.2, 1.2, 1.2), Vector3(cos(ang) * r, 0.6, sin(ang) * r), Color(0.35, 0.26, 0.16))
+			cr.rotation.y = rng.randf() * PI
 	# Tanques de agua
 	for i in 3:
 		var ang: float = rng.randf() * TAU

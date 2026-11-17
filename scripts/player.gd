@@ -36,6 +36,8 @@ var flash_mesh: MeshInstance3D
 var fire_cd := 0.0
 var walk_t := 0.0
 var pierna_i: Node3D
+var humano: Node3D
+var t_disparo := 0.0
 var pierna_d: Node3D
 
 
@@ -87,6 +89,21 @@ func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInsta
 func _build_body() -> void:
 	body_root = Node3D.new()
 	add_child(body_root)
+	# Personaje animado (Quaternius) con arma de Kenney; si no está, se usa el cuerpo de cajas
+	var h: Node3D = Modelos.humano(color, role, "r")
+	if h != null:
+		humano = h
+		body_root.add_child(h)
+		Modelos.anim(h, "Pistol_Idle_Loop", 0.0)
+		muzzle = Node3D.new()
+		muzzle.position = Vector3(0.12, 1.3, -0.9)
+		body_root.add_child(muzzle)
+		var fm0 := SphereMesh.new()
+		fm0.radius = 0.12
+		fm0.height = 0.24
+		flash_mesh = _mesh(body_root, fm0, Vector3(0.12, 1.3, -0.95), _mat(Color(1.0, 0.85, 0.3), 5.0))
+		flash_mesh.visible = false
+		return
 	var cloth := _mat(color)
 	var dark := _mat(Color(0.12, 0.13, 0.15))
 	var vest := _mat(Color(0.18, 0.2, 0.22))
@@ -244,7 +261,16 @@ func _physics_process(delta: float) -> void:
 		face_yaw = atan2(-dir.x, -dir.z)
 	body_root.rotation.y = lerp_angle(body_root.rotation.y, face_yaw, 12.0 * delta)
 
-	if dir.length() > 0.1:
+	t_disparo = maxf(t_disparo - delta, 0.0)
+	if humano != null:
+		if alive:
+			if dir.length() > 0.1:
+				Modelos.anim(humano, "Jog_Fwd_Loop", 0.2)
+			elif t_disparo > 0.0:
+				Modelos.anim(humano, "Pistol_Shoot", 0.05)
+			else:
+				Modelos.anim(humano, "Pistol_Idle_Loop", 0.2)
+	elif dir.length() > 0.1:
 		walk_t += delta * (6.0 if crouching else 10.0)
 		body_root.position.y = absf(sin(walk_t)) * 0.05
 		pierna_i.rotation.x = sin(walk_t) * 0.7
@@ -309,6 +335,7 @@ func _shoot() -> void:
 		_spark(end)
 	_tracer(muzzle.global_position, end)
 	Sfx.tocar(self, "disparo", -12.0)
+	t_disparo = 0.25
 
 	flash_mesh.visible = true
 	var tw := flash_mesh.create_tween()
@@ -368,8 +395,11 @@ func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		alive = false
 		firing = false
-		body_root.rotation.z = PI * 0.5
-		body_root.position.y = 0.3
+		if humano != null:
+			Modelos.anim(humano, "Death01", 0.1)
+		else:
+			body_root.rotation.z = PI * 0.5
+			body_root.position.y = 0.3
 		died.emit()
 
 

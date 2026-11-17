@@ -38,7 +38,29 @@ func _pieza(mesh: Mesh, pos: Vector3, c: Color) -> MeshInstance3D:
 	return mi
 
 
+var humano: Node3D
+var t_tiro := 0.0
+
+
 func _ready() -> void:
+	var col_h := Color(0.3, 0.38, 0.22)
+	var rol_h := "Miliciano"
+	var arma_h := "q"
+	if rol == "colectivo":
+		col_h = Color(0.14, 0.14, 0.17)
+		rol_h = "Colectivo"
+		arma_h = "j"
+	elif rol == "gente":
+		col_h = Color(0.3 + 0.1 * float(indice % 3), 0.42, 0.62 - 0.1 * float(indice % 3))
+		rol_h = "Civil"
+		arma_h = "k"
+	if arma_h == "q":
+		arma_h = "r"
+	humano = Modelos.humano(col_h, rol_h, arma_h)
+	if humano != null:
+		add_child(humano)
+		Modelos.anim(humano, "Pistol_Idle_Loop", 0.0)
+		return
 	var ropa := Color(0.3, 0.38, 0.22)
 	var gorro := Color(0.75, 0.12, 0.12)
 	if rol == "colectivo":
@@ -102,6 +124,12 @@ func _process(delta: float) -> void:
 		if cd <= 0.0:
 			cd = randf_range(0.9, 1.7)
 			w.call("disparo_aliado", global_position + Vector3(0, 1.2, 0), objetivo)
+			if humano != null:
+				t_tiro = 0.4
+				Modelos.anim(humano, "Pistol_Shoot", 0.05)
+	t_tiro = maxf(t_tiro - delta, 0.0)
+	if humano != null and t_tiro <= 0.0:
+		Modelos.anim(humano, "Pistol_Idle_Loop", 0.2)
 	grito_t -= delta
 	if grito_t <= 0.0:
 		grito_t = randf_range(5.0, 10.0)
