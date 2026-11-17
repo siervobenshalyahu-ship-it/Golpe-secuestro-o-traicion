@@ -50,7 +50,7 @@ const VEL := 4.2
 
 func _ready() -> void:
 	var col_h := Color(0.3, 0.38, 0.22)
-	var rol_h := "Miliciano"
+	var rol_h := "Miliciano" if indice % 2 == 0 else "Militar"
 	var arma_h := "q"
 	if rol == "colectivo":
 		col_h = Color(0.14, 0.14, 0.17)

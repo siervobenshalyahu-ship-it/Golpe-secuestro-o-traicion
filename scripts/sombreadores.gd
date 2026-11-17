@@ -94,7 +94,7 @@ void fragment() {
 
 
 ## Ropa para el maniquí (que es de una sola pieza): camisa, pantalón, botas y piel según la altura del cuerpo.
-static func ropa(camisa: Color, pantalon: Color, piel: Color) -> ShaderMaterial:
+static func ropa(camisa: Color, pantalon: Color, piel: Color, camuflaje: bool = false, manga: float = 0.62) -> ShaderMaterial:
 	if _ropa == null:
 		_ropa = Shader.new()
 		_ropa.code = """
@@ -102,7 +102,20 @@ shader_type spatial;
 uniform vec4 camisa : source_color = vec4(0.5, 0.2, 0.2, 1.0);
 uniform vec4 pantalon : source_color = vec4(0.15, 0.17, 0.25, 1.0);
 uniform vec4 piel : source_color = vec4(0.72, 0.52, 0.4, 1.0);
+uniform float camo = 0.0;
+uniform float manga = 0.62;
 varying vec3 lp;
+
+vec3 camuflar(vec3 base, vec3 p) {
+	float n = sin(p.x * 17.0 + p.z * 5.0) * sin(p.y * 14.0 + p.x * 3.0) + sin(p.z * 21.0 + p.y * 9.0);
+	if (n > 0.55) {
+		return vec3(0.1, 0.14, 0.08);
+	}
+	if (n < -0.55) {
+		return vec3(0.46, 0.41, 0.27);
+	}
+	return base;
+}
 
 void vertex() {
 	lp = VERTEX;
@@ -115,14 +128,22 @@ void fragment() {
 		c = vec3(0.05, 0.05, 0.06);
 	} else if (y < 0.93) {
 		c = pantalon.rgb;
+		if (camo > 0.5) {
+			c = camuflar(c, lp);
+		}
 	} else if (y < 1.5) {
-		c = camisa.rgb;
+		if (abs(lp.x) < manga) {
+			c = camisa.rgb;
+			if (camo > 0.5) {
+				c = camuflar(c, lp);
+			}
+		}
 	}
 	if (y > 0.89 && y < 0.95) {
 		c = vec3(0.07, 0.06, 0.05);
 	}
 	ALBEDO = c;
-	ROUGHNESS = 0.8;
+	ROUGHNESS = 0.85;
 }
 """
 	var m := ShaderMaterial.new()
@@ -130,4 +151,6 @@ void fragment() {
 	m.set_shader_parameter("camisa", camisa)
 	m.set_shader_parameter("pantalon", pantalon)
 	m.set_shader_parameter("piel", piel)
+	m.set_shader_parameter("camo", 1.0 if camuflaje else 0.0)
+	m.set_shader_parameter("manga", manga)
 	return m
