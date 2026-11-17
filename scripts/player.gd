@@ -94,7 +94,7 @@ func _build_body() -> void:
 	if h != null:
 		humano = h
 		body_root.add_child(h)
-		Modelos.anim(h, "Pistol_Idle_Loop", 0.0)
+		Modelos.anim(h, "Pistol_Idle", 0.0)
 		muzzle = Node3D.new()
 		muzzle.position = Vector3(0.12, 1.3, -0.9)
 		body_root.add_child(muzzle)
@@ -265,11 +265,11 @@ func _physics_process(delta: float) -> void:
 	if humano != null:
 		if alive:
 			if dir.length() > 0.1:
-				Modelos.anim(humano, "Jog_Fwd_Loop", 0.2)
+				Modelos.anim(humano, "Jog_Fwd", 0.2)
 			elif t_disparo > 0.0:
 				Modelos.anim(humano, "Pistol_Shoot", 0.05)
 			else:
-				Modelos.anim(humano, "Pistol_Idle_Loop", 0.2)
+				Modelos.anim(humano, "Pistol_Idle", 0.2)
 	elif dir.length() > 0.1:
 		walk_t += delta * (6.0 if crouching else 10.0)
 		body_root.position.y = absf(sin(walk_t)) * 0.05

@@ -59,7 +59,7 @@ func _ready() -> void:
 	humano = Modelos.humano(col_h, rol_h, arma_h)
 	if humano != null:
 		add_child(humano)
-		Modelos.anim(humano, "Pistol_Idle_Loop", 0.0)
+		Modelos.anim(humano, "Pistol_Idle", 0.0)
 		return
 	var ropa := Color(0.3, 0.38, 0.22)
 	var gorro := Color(0.75, 0.12, 0.12)
@@ -129,7 +129,7 @@ func _process(delta: float) -> void:
 				Modelos.anim(humano, "Pistol_Shoot", 0.05)
 	t_tiro = maxf(t_tiro - delta, 0.0)
 	if humano != null and t_tiro <= 0.0:
-		Modelos.anim(humano, "Pistol_Idle_Loop", 0.2)
+		Modelos.anim(humano, "Pistol_Idle", 0.2)
 	grito_t -= delta
 	if grito_t <= 0.0:
 		grito_t = randf_range(5.0, 10.0)
