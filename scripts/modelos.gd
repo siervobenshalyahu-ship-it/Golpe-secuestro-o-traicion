@@ -72,7 +72,7 @@ static func _pieza(mesh: Mesh, c: Color, em: float = 0.0) -> MeshInstance3D:
 
 ## Maniquí humano animado, mirando hacia -Z, con color, accesorios según el rol y un arma en la mano.
 ## Devuelve null si el modelo no está disponible (se usa entonces el cuerpo hecho con cajas).
-static func humano(color: Color, rol: String, arma: String) -> Node3D:
+static func humano(color: Color, rol: String, arma: String, lanzamisiles: bool = false) -> Node3D:
 	var esc: Node3D = cargar(MANIQUI)
 	if esc == null:
 		return null
@@ -138,6 +138,21 @@ static func humano(color: Color, rol: String, arma: String) -> Node3D:
 		var mm := BoxMesh.new()
 		mm.size = Vector3(0.26, 0.34, 0.14)
 		_adjuntar(skel, "spine_03", _pieza(mm, Color(0.12, 0.13, 0.15)), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.03, -0.2)))
+		if lanzamisiles:
+			# Tubo lanzamisiles sobre el hombro derecho (en este esqueleto la derecha es -X y el frente +Z)
+			var tm := CylinderMesh.new()
+			tm.top_radius = 0.07
+			tm.bottom_radius = 0.07
+			tm.height = 1.0
+			var tubo: MeshInstance3D = _pieza(tm, Color(0.2, 0.25, 0.17))
+			var boca := CylinderMesh.new()
+			boca.top_radius = 0.085
+			boca.bottom_radius = 0.085
+			boca.height = 0.1
+			var bo: MeshInstance3D = _pieza(boca, Color(0.05, 0.05, 0.05))
+			bo.position = Vector3(0, 0.5, 0)
+			tubo.add_child(bo)
+			_adjuntar(skel, "spine_03", tubo, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), pecho + Vector3(-0.2, 0.14, 0.08)))
 		if rol == "Colectivo":
 			var bf := BoxMesh.new()
 			bf.size = Vector3(0.2, 0.08, 0.2)

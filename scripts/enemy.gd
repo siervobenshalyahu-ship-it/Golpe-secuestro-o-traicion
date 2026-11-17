@@ -23,6 +23,8 @@ var luz: MeshInstance3D
 var luz_mat: StandardMaterial3D
 var summon_t := 10.0
 var humo: CPUParticles3D
+var soldados: Array = []
+var lado_tiro := 1.0
 
 
 func setup(k: String, tgt: Player, w: Node3D) -> void:
@@ -35,7 +37,8 @@ func setup(k: String, tgt: Player, w: Node3D) -> void:
 		shoot_cd = 0.45
 		hover = 8.0
 		orbit = 22.0
-		bullet_damage = 4.0
+		bullet_damage = 3.5
+		shoot_cd = 0.8
 	elif kind == "boss":
 		hp = 900.0
 		speed = 3.4
@@ -169,6 +172,16 @@ func _build() -> void:
 		lm.height = 0.3
 		luz_mat = _mat(Color(1.0, 0.2, 0.2), 4.0)
 		luz = _add_mesh(lm, Vector3(0, 1.4, 0), luz_mat)
+		# Soldados de pie sobre los patines, disparando por las puertas laterales
+		for lado in [-1.0, 1.0]:
+			var sold: Node3D = Modelos.humano(Color(0.22, 0.32, 0.18), "Soldado del ejército", "r")
+			if sold != null:
+				sold.scale = Vector3(0.85, 0.85, 0.85)
+				sold.position = Vector3(lado * 1.15, -1.05, 0.5)
+				sold.rotation_degrees.y = -90.0 * lado
+				add_child(sold)
+				Modelos.anim(sold, "Pistol_Idle", 0.0)
+				soldados.append(sold)
 	else:
 		# Dron Nodriza: plato grande con anillo de luces y cañones
 		var disc := SphereMesh.new()
@@ -283,16 +296,21 @@ func _physics_process(delta: float) -> void:
 	shoot_t -= delta
 	if shoot_t <= 0.0 and dist < 38.0 and world != null:
 		shoot_t = shoot_cd * randf_range(0.8, 1.3)
-		var shots: int = 3 if kind == "boss" else 1
+		var shots: int = 3 if kind == "boss" else (2 if kind == "heli" else 1)
 		for s in shots:
 			var b := Bullet.new()
 			b.target = target
 			b.damage = bullet_damage
 			world.add_child(b)
 			b.global_position = global_position + Vector3(0, -0.2, 0)
+			if kind == "heli":
+				lado_tiro = -lado_tiro
+				b.global_position = global_transform * Vector3(lado_tiro * 1.5, -0.5, -0.3)
 			var spread: float = 0.8 if kind != "boss" else 2.4
 			var aim: Vector3 = tp + Vector3(randf_range(-spread, spread), randf_range(0.5, 1.4), randf_range(-spread, spread))
 			b.velocity = (aim - b.global_position).normalized() * 24.0
+		for sd in soldados:
+			Modelos.anim(sd, "Pistol_Shoot", 0.05)
 
 
 func take_damage(amount: float) -> void:

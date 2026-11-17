@@ -23,6 +23,7 @@ var objetivos: Array = []
 var hechos := 0
 var pickups: Array = []
 var aliados: Array = []
+var cubiertas: Array = []
 var amb_t := 1.0
 var idle := true
 var rng := RandomNumberGenerator.new()
@@ -288,10 +289,27 @@ func _calles_kenney() -> void:
 
 func _build_props() -> void:
 	var metal := Color(0.22, 0.26, 0.24)
+	# Muros de sacos de arena: cobertura para los defensores
+	for i in 9:
+		var sa: float = rng.randf() * TAU
+		var sr: float = rng.randf_range(7.0, 18.0)
+		var sp := Vector3(cos(sa) * sr, 0.0, sin(sa) * sr)
+		var rot: float = rng.randf() * 180.0
+		var muro := Node3D.new()
+		add_child(muro)
+		muro.position = sp
+		muro.rotation_degrees.y = rot
+		for fila in 3:
+			for k in 4:
+				var saco := _box(Vector3(0.95, 0.42, 0.55), Vector3(0, 0, 0), Color(0.56, 0.49, 0.33), fila == 0)
+				saco.reparent(muro, false)
+				saco.position = Vector3(-1.5 + float(k) * 1.0 + (0.5 if fila % 2 == 1 else 0.0), 0.21 + float(fila) * 0.42, 0.0)
+		cubiertas.append(sp)
 	# Barricadas
-	for i in 11:
+	for i in 14:
 		var ang: float = rng.randf() * TAU
 		var r: float = rng.randf_range(6.0, 16.0)
+		cubiertas.append(Vector3(cos(ang) * r, 0.0, sin(ang) * r))
 		var bar: Node3D = _modelo("res://assets/calles/construction-barrier.glb", Vector3(cos(ang) * r, 0, sin(ang) * r), rng.randf() * 180.0, -4.2, true)
 		if bar == null:
 			bar = _box(Vector3(4.5, 1.1, 0.7), Vector3(cos(ang) * r, 0.55, sin(ang) * r), metal)
@@ -777,10 +795,10 @@ func emp(pos: Vector3) -> void:
 # ------------------------------------------------------------------ defensores del barrio
 func crear_aliados(n: int) -> void:
 	limpiar_aliados()
-	var roles: Array = ["milicia", "colectivo", "gente"]
+	var roles: Array = ["milicia", "colectivo", "milicia", "gente"]
 	for k in n:
 		var a := Aliado.new()
-		a.setup(str(roles[k % 3]), k)
+		a.setup(str(roles[k % 4]), k)
 		add_child(a)
 		var ang: float = TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
 		var r: float = rng.randf_range(7.0, 15.0)
@@ -904,6 +922,14 @@ func spawn_wreck(pos: Vector3) -> void:
 	rotor.position = Vector3(0, 1.2, 0)
 	n.add_child(rotor)
 	_llamas(Vector3(0, 0.4, 0.8), n)
+	# Los soldados caen con el helicóptero
+	for lado in [-1.0, 1.0]:
+		var sd: Node3D = Modelos.humano(Color(0.22, 0.32, 0.18), "Soldado del ejército", "r")
+		if sd != null:
+			sd.scale = Vector3(0.85, 0.85, 0.85)
+			sd.position = Vector3(lado * 1.3, -1.0, 0.5)
+			n.add_child(sd)
+			Modelos.anim(sd, "Death01", 0.0)
 	Sfx.tocar(self, "explosion", -8.0)
 	var dur: float = clampf(pos.y / 7.0, 0.9, 2.2)
 	var tw := n.create_tween()
@@ -1014,3 +1040,14 @@ func _build_miraflores() -> void:
 	for k in 8:
 		var a: float = TAU * float(k) / 8.0
 		_palma(Vector3(cos(a) * 12.0, 0.0, -9.5 + sin(a) * 4.5))
+
+
+# ------------------------------------------------------------------ misiles portátiles
+func lanzar_misil(desde: Vector3, objetivo: Node3D) -> void:
+	if objetivo == null or not is_instance_valid(objetivo):
+		return
+	var m := Misil.new()
+	m.objetivo = objetivo
+	add_child(m)
+	m.global_position = desde
+	Sfx.tocar(self, "canon", -7.0)

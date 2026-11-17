@@ -249,7 +249,7 @@ func _combat(i: int, extra: int) -> String:
 	total += mini(GameState.get_stat("hidden"), 4)
 	total = maxi(total, 3)
 
-	var heli: int = int(cdata["heli"]) + (1 if int(mis["aa"]) > 0 else 0) + (1 if str(mis["lugar"]) == "miraflores" else 0)
+	var heli: int = maxi(int(cdata["heli"]) + (1 if int(mis["aa"]) > 0 else 0) + (1 if str(mis["lugar"]) == "miraflores" else 0), 1)
 	var queue: Array = []
 	for n in total:
 		queue.append("drone")

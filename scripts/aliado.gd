@@ -20,6 +20,7 @@ func setup(r: String, k: int) -> void:
 	indice = k
 	cd = randf_range(0.4, 1.6)
 	grito_t = randf_range(2.0, 7.0)
+	t_estado = randf_range(1.0, 4.0)
 
 
 func _mat(c: Color) -> StandardMaterial3D:
@@ -40,6 +41,11 @@ func _pieza(mesh: Mesh, pos: Vector3, c: Color) -> MeshInstance3D:
 
 var humano: Node3D
 var t_tiro := 0.0
+var destino := Vector3.ZERO
+var estado := "cubierto"
+var t_estado := 0.0
+var cd_misil := 4.0
+const VEL := 4.2
 
 
 func _ready() -> void:
@@ -56,10 +62,10 @@ func _ready() -> void:
 		arma_h = "k"
 	if arma_h == "q":
 		arma_h = "r"
-	humano = Modelos.humano(col_h, rol_h, arma_h)
+	humano = Modelos.humano(col_h, rol_h, arma_h, rol == "milicia")
 	if humano != null:
 		add_child(humano)
-		Modelos.anim(humano, "Pistol_Idle", 0.0)
+		Modelos.anim(humano, "Crouch_Idle", 0.0)
 		return
 	var ropa := Color(0.3, 0.38, 0.22)
 	var gorro := Color(0.75, 0.12, 0.12)
@@ -110,16 +116,77 @@ func _buscar() -> Node3D:
 	return mejor
 
 
+func _elegir_cubierta(w: Node, amenaza: Vector3) -> void:
+	var lista: Array = w.get("cubiertas")
+	if lista == null or lista.is_empty():
+		return
+	var centro: Vector3 = Vector3.ZERO
+	var jug: Variant = w.get("player")
+	if jug != null:
+		centro = (jug as Node3D).global_position
+	var elegido := Vector3.ZERO
+	var hay := false
+	for _i in 8:
+		var c: Vector3 = lista[randi() % lista.size()]
+		if Vector2(c.x - centro.x, c.z - centro.z).length() < 24.0 and global_position.distance_to(c) > 3.0:
+			elegido = c
+			hay = true
+			break
+	if not hay:
+		return
+	var detras: Vector3 = Vector3(elegido.x - amenaza.x, 0.0, elegido.z - amenaza.z)
+	if detras.length() < 0.1:
+		detras = Vector3(0, 0, 1)
+	destino = elegido + detras.normalized() * 1.7
+	destino.y = 0.0
+	estado = "moviendo"
+
+
+func _buscar_aereo() -> Node3D:
+	var mejor: Node3D = null
+	var md := 95.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var en := e as Enemy
+		if en == null or en.kind == "drone":
+			continue
+		var d: float = en.global_position.distance_to(global_position)
+		if d < md:
+			md = d
+			mejor = en
+	return mejor
+
+
 func _process(delta: float) -> void:
 	var w: Node = get_parent()
 	if w == null or bool(w.get("idle")):
 		return
 	t += delta
 	var objetivo: Node3D = _buscar()
+	var amenaza: Vector3 = global_position + Vector3(0, 0, -10)
 	if objetivo != null:
-		var p: Vector3 = objetivo.global_position
-		if Vector2(p.x - global_position.x, p.z - global_position.z).length() > 0.5:
-			look_at(Vector3(p.x, global_position.y, p.z), Vector3.UP)
+		amenaza = objetivo.global_position
+
+	# Moverse entre barricadas y agacharse tras ellas
+	t_estado -= delta
+	if estado == "moviendo":
+		var hacia: Vector3 = Vector3(destino.x - global_position.x, 0.0, destino.z - global_position.z)
+		if hacia.length() < 0.4:
+			estado = "cubierto"
+			t_estado = randf_range(6.0, 11.0)
+		else:
+			var paso: Vector3 = hacia.normalized() * VEL * delta
+			global_position += paso
+			look_at(global_position + hacia.normalized(), Vector3.UP)
+			if humano != null:
+				Modelos.anim(humano, "Jog_Fwd", 0.2)
+	elif t_estado <= 0.0:
+		_elegir_cubierta(w, amenaza)
+		t_estado = 2.0
+
+	if estado != "moviendo" and objetivo != null:
+		if Vector2(amenaza.x - global_position.x, amenaza.z - global_position.z).length() > 0.5:
+			look_at(Vector3(amenaza.x, global_position.y, amenaza.z), Vector3.UP)
+	if objetivo != null:
 		cd -= delta
 		if cd <= 0.0:
 			cd = randf_range(0.9, 1.7)
@@ -127,9 +194,22 @@ func _process(delta: float) -> void:
 			if humano != null:
 				t_tiro = 0.4
 				Modelos.anim(humano, "Pistol_Shoot", 0.05)
+
+	# Los milicianos lanzan misiles contra helicópteros y el Dron Nodriza
+	if rol == "milicia":
+		cd_misil -= delta
+		if cd_misil <= 0.0:
+			var aereo: Node3D = _buscar_aereo()
+			if aereo != null:
+				cd_misil = randf_range(7.0, 11.0)
+				w.call("lanzar_misil", global_position + Vector3(0, 1.6, 0), aereo)
+				Voz.grito("¡Misil al helicóptero!", "%s %d" % [rol, indice])
+			else:
+				cd_misil = 1.5
+
 	t_tiro = maxf(t_tiro - delta, 0.0)
-	if humano != null and t_tiro <= 0.0:
-		Modelos.anim(humano, "Pistol_Idle", 0.2)
+	if humano != null and t_tiro <= 0.0 and estado != "moviendo":
+		Modelos.anim(humano, "Crouch_Idle", 0.25)
 	grito_t -= delta
 	if grito_t <= 0.0:
 		grito_t = randf_range(5.0, 10.0)
