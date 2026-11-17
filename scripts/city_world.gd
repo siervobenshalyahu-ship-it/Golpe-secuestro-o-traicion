@@ -43,6 +43,7 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 	_build_ground()
 	_build_city()
 	_build_props()
+	_build_carros()
 	if lugar == "miraflores":
 		_build_miraflores()
 		salida_pos = Vector3(0.0, 0.0, -21.0)
@@ -178,6 +179,8 @@ func _build_city() -> void:
 		var h: float = rng.randf_range(10.0, 34.0)
 		if lugar == "miraflores" and sin(ang) * r < -14.0:
 			continue
+		if _edificio_kenney(ang, r):
+			continue
 		var pos := Vector3(cos(ang) * r, h * 0.5, sin(ang) * r)
 		var b: Node3D = _edificio(Vector3(w, h, d), pos, _shade(tint, rng.randf_range(0.75, 1.15)), win)
 		b.rotation.y = -ang
@@ -220,13 +223,15 @@ func _build_city() -> void:
 		var ang2: float = TAU * float(i) / 26.0 + rng.randf_range(-0.1, 0.1)
 		var r2: float = rng.randf_range(62.0, 95.0)
 		var h2: float = rng.randf_range(20.0, 60.0)
+		if _lejano_kenney(ang2, r2):
+			continue
 		var lejos: Node3D = _edificio(Vector3(rng.randf_range(10.0, 20.0), h2, rng.randf_range(10.0, 20.0)),
 			Vector3(cos(ang2) * r2, h2 * 0.5, sin(ang2) * r2), _shade(tint, 0.55), win)
 		lejos.rotation.y = -ang2
 
 
 ## Pone un modelo 3D. esc > 0: escala fija; esc < 0: se escala para que su lado mayor mida -esc metros.
-func _modelo(ruta: String, pos: Vector3, rot_y: float = 0.0, esc: float = 1.0, solido: bool = false) -> Node3D:
+func _modelo(ruta: String, pos: Vector3, rot_y: float = 0.0, esc: float = 1.0, solido: bool = false, por_planta: bool = false) -> Node3D:
 	var m: Node3D = Modelos.cargar(ruta)
 	if m == null:
 		return null
@@ -234,6 +239,8 @@ func _modelo(ruta: String, pos: Vector3, rot_y: float = 0.0, esc: float = 1.0, s
 	var e: float = esc
 	if esc < 0.0:
 		var mayor: float = maxf(a.size.x, maxf(a.size.y, a.size.z))
+		if por_planta:
+			mayor = maxf(a.size.x, a.size.z)
 		e = (-esc / mayor) if mayor > 0.0 else 1.0
 	var cont: Node3D
 	if solido:
@@ -285,6 +292,64 @@ func _calles_kenney() -> void:
 	for k in 4:
 		var zz2: float = (float(k) - 1.5) * 24.0
 		_modelo(base + "dumpster.glb", Vector3(7.6 if k % 2 == 0 else -7.6, 0, zz2), 90.0, 8.0, true)
+
+
+const LETRAS_C := ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"]
+const LETRAS_B := ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u"]
+
+
+## Edificio del City Kit de Kenney mirando al centro. Devuelve false si no hay modelos.
+func _edificio_kenney(ang: float, r: float) -> bool:
+	var ruta := ""
+	var ancho: float = rng.randf_range(10.0, 14.0)
+	if lugar == "barrio":
+		ruta = "res://assets/barrio/building-type-%s.glb" % LETRAS_B[rng.randi() % LETRAS_B.size()]
+		ancho = rng.randf_range(11.0, 15.0)
+	elif rng.randf() < 0.4:
+		ruta = "res://assets/ciudad/building-skyscraper-%s.glb" % ["a", "b", "c", "d", "e"][rng.randi() % 5]
+		ancho = rng.randf_range(11.0, 15.0)
+	else:
+		ruta = "res://assets/ciudad/building-%s.glb" % LETRAS_C[rng.randi() % LETRAS_C.size()]
+	if not ResourceLoader.exists(ruta):
+		return false
+	var rot: float = rad_to_deg(atan2(-cos(ang), -sin(ang)))
+	var m: Node3D = _modelo(ruta, Vector3(cos(ang) * r, 0.0, sin(ang) * r), rot, -ancho, true, true)
+	return m != null
+
+
+## Silueta lejana con edificios de poco detalle.
+func _lejano_kenney(ang: float, r: float) -> bool:
+	var ruta := "res://assets/ciudad/low-detail-building-%s.glb" % LETRAS_C[rng.randi() % LETRAS_C.size()]
+	if not ResourceLoader.exists(ruta):
+		return false
+	var rot: float = rad_to_deg(atan2(-cos(ang), -sin(ang)))
+	var m: Node3D = _modelo(ruta, Vector3(cos(ang) * r, 0.0, sin(ang) * r), rot, -rng.randf_range(14.0, 24.0), false, true)
+	return m != null
+
+
+## Carros abandonados y arboles: dan vida a la calle y sirven de cobertura.
+func _build_carros() -> void:
+	var tipos: Array = ["sedan", "taxi", "police", "truck", "van", "suv", "suv-luxury", "delivery", "ambulance", "hatchback-sports", "sedan-sports", "garbage-truck", "firetruck"]
+	# En fila a los lados de la avenida
+	for k in range(-6, 7):
+		if k % 2 == 0 and rng.randf() < 0.7:
+			var lado: float = 1.0 if rng.randf() < 0.5 else -1.0
+			var t: String = tipos[rng.randi() % tipos.size()]
+			_modelo("res://assets/carros/%s.glb" % t, Vector3(lado * 3.6, 0, float(k) * 7.5 + rng.randf_range(-2.0, 2.0)), 90.0 + (0.0 if lado > 0 else 180.0) + rng.randf_range(-6.0, 6.0), 1.9, true)
+	# Atravesados como barricada
+	for i in 8:
+		var a: float = rng.randf() * TAU
+		var r: float = rng.randf_range(7.0, 20.0)
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
+		var t2: String = tipos[rng.randi() % tipos.size()]
+		var c: Node3D = _modelo("res://assets/carros/%s.glb" % t2, p, rng.randf() * 360.0, 1.9, true)
+		if c != null:
+			cubiertas.append(p)
+	if lugar == "barrio":
+		for i in 14:
+			var a2: float = rng.randf() * TAU
+			var r2: float = rng.randf_range(14.0, 30.0)
+			_modelo("res://assets/barrio/tree-large.glb", Vector3(cos(a2) * r2, 0, sin(a2) * r2), rng.randf() * 360.0, -rng.randf_range(6.0, 9.0))
 
 
 func _build_props() -> void:
