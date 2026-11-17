@@ -40,8 +40,22 @@ static func anim(raiz: Node, nombre: String, mezcla: float = 0.2) -> void:
 	var ap := raiz.get_meta("anim") as AnimationPlayer
 	if ap == null or not ap.has_animation(nombre):
 		return
-	if ap.current_animation != nombre or not ap.is_playing():
+	# Recuerda lo pedido: si el modelo aun no esta en el arbol, se reproduce al entrar.
+	raiz.set_meta("pedida", nombre)
+	if not ap.is_inside_tree():
+		return
+	if str(raiz.get_meta("activa", "")) != nombre or not ap.is_playing():
 		ap.play(nombre, mezcla)
+		raiz.set_meta("activa", nombre)
+
+
+static func _al_entrar(raiz: Node, ap: AnimationPlayer) -> void:
+	if not is_instance_valid(raiz) or not is_instance_valid(ap):
+		return
+	var n: String = str(raiz.get_meta("pedida", ""))
+	if n != "" and ap.has_animation(n):
+		ap.play(n, 0.0)
+		raiz.set_meta("activa", n)
 
 
 static func _adjuntar(skel: Skeleton3D, hueso: String, nodo: Node3D, deseado: Transform3D) -> void:
@@ -97,6 +111,7 @@ static func humano(color: Color, rol: String, arma: String, lanzamisiles: bool =
 	if ap != null:
 		ap.active = true
 		raiz.set_meta("anim", ap)
+		ap.tree_entered.connect(func(): _al_entrar(raiz, ap))
 
 	var cabeza: Vector3 = Vector3.ZERO
 	var ih: int = skel.find_bone("Head")
