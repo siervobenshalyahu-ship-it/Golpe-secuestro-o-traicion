@@ -49,7 +49,14 @@ func _title_and_select() -> void:
 		opts.append("%s · %s" % [p["name"], p["role"]])
 		body += "%s: %s\n\n" % [p["role"], p["desc"]]
 	var idx: int = await ui.ask("¿Quién eres?", body, opts)
+	var dopts: Array = []
+	var dbody := "Elige la dificultad.\n\n"
+	for d in GameState.DIFICULTADES:
+		dopts.append(str(d["nombre"]))
+		dbody += "%s: %s\n\n" % [d["nombre"], d["desc"]]
+	var di: int = await ui.ask("Dificultad", dbody, dopts)
 	GameState.reset(str(ORDER[idx]))
+	GameState.dificultad = di
 
 
 # ------------------------------------------------------------------ capítulo
@@ -247,7 +254,7 @@ func _combat(i: int, extra: int) -> String:
 		elif route == "prevent":
 			total -= 2
 	total += mini(GameState.get_stat("hidden"), 4)
-	total = maxi(total, 3)
+	total = maxi(int(round(float(total) * GameState.dif("cant"))), 3)
 
 	var heli: int = maxi(int(cdata["heli"]) + (1 if int(mis["aa"]) > 0 else 0) + (1 if str(mis["lugar"]) == "miraflores" else 0), 1)
 	var queue: Array = []
@@ -256,7 +263,7 @@ func _combat(i: int, extra: int) -> String:
 	for h in heli:
 		queue.insert(int(float(total) * float(h + 1) / float(heli + 1)), "heli")
 
-	var time_total: float = float(mis["tiempo"])
+	var time_total: float = float(mis["tiempo"]) * GameState.dif("tiempo")
 	var t_left: float = time_total
 	var cs := {"dead": false}
 	player.died.connect(func(): cs["dead"] = true)

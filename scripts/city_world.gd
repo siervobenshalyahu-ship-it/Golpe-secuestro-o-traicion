@@ -508,7 +508,7 @@ func spawn_enemy(kind: String) -> void:
 		if kind == "boss":
 			spawn_explosion(pos + Vector3(3, 1, 0), 6.0)
 			spawn_explosion(pos + Vector3(-3, -1, 2), 6.0)
-		if rng.randf() < (0.22 if kind == "drone" else 1.0):
+		if rng.randf() < minf((0.22 if kind == "drone" else 1.0) * GameState.dif("botiquin"), 1.0):
 			soltar_botiquin(pos)
 	)
 

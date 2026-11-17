@@ -47,6 +47,8 @@ func setup(k: String, tgt: Player, w: Node3D) -> void:
 		orbit = 19.0
 		bullet_damage = 7.0
 		add_to_group("jefe")
+	hp *= GameState.dif("vida")
+	bullet_damage *= GameState.dif("dano")
 	max_hp = hp
 	collision_layer = 2
 	collision_mask = 0
