@@ -989,7 +989,7 @@ func spawn_wreck(pos: Vector3) -> void:
 	_llamas(Vector3(0, 0.4, 0.8), n)
 	# Los soldados caen con el helicóptero
 	for lado in [-1.0, 1.0]:
-		var sd: Node3D = Modelos.humano(Color(0.22, 0.32, 0.18), "Soldado del ejército", "r")
+		var sd: Node3D = Modelos.humano(Color(0.16, 0.17, 0.19), "Mercenario", "r")
 		if sd != null:
 			sd.scale = Vector3(0.85, 0.85, 0.85)
 			sd.position = Vector3(lado * 1.3, -1.0, 0.5)

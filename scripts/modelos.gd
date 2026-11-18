@@ -114,8 +114,66 @@ static func _fusil() -> Node3D:
 	return f
 
 
-## Maniquí humano animado, mirando hacia -Z. Roles: Miliciano (camisa y boina rojas, bolso tricolor),
-## Militar (camuflado y boina roja), Soldado del ejército (camuflado y casco), Colectivo y Civil.
+## Lanzamisiles portátil ruso (tipo Igla): tubo verde oliva con boquilla, empuñadura y mira.
+## El eje del tubo es Y (la boca mira a +Y).
+static func _igla() -> Node3D:
+	var n := Node3D.new()
+	var verde := Color(0.22, 0.27, 0.16)
+	var negro := Color(0.06, 0.06, 0.07)
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.045
+	tm.bottom_radius = 0.045
+	tm.height = 1.5
+	n.add_child(_pieza(tm, verde))
+	var fm := CylinderMesh.new()
+	fm.top_radius = 0.07
+	fm.bottom_radius = 0.05
+	fm.height = 0.16
+	var fl: MeshInstance3D = _pieza(fm, Color(0.3, 0.32, 0.2))
+	fl.position = Vector3(0, 0.72, 0)
+	n.add_child(fl)
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.06
+	bm.bottom_radius = 0.06
+	bm.height = 0.1
+	var bc: MeshInstance3D = _pieza(bm, negro)
+	bc.position = Vector3(0, -0.72, 0)
+	n.add_child(bc)
+	var gm := BoxMesh.new()
+	gm.size = Vector3(0.05, 0.22, 0.1)
+	var gr: MeshInstance3D = _pieza(gm, negro)
+	gr.position = Vector3(0, 0.1, 0.09)
+	n.add_child(gr)
+	var pm := BoxMesh.new()
+	pm.size = Vector3(0.14, 0.12, 0.1)
+	var bat: MeshInstance3D = _pieza(pm, Color(0.12, 0.14, 0.1))
+	bat.position = Vector3(0, 0.3, 0.1)
+	n.add_child(bat)
+	var mm := BoxMesh.new()
+	mm.size = Vector3(0.03, 0.2, 0.05)
+	var mira: MeshInstance3D = _pieza(mm, negro)
+	mira.position = Vector3(0.06, 0.15, -0.04)
+	n.add_child(mira)
+	return n
+
+
+## Franjas amarilla, azul y roja apiladas, para el bolso tricolor.
+static func _tricolor(ancho: float, alto: float, fondo: float) -> Node3D:
+	var bolso := Node3D.new()
+	var franjas: Array = [Color(0.98, 0.8, 0.05), Color(0.05, 0.2, 0.65), Color(0.8, 0.07, 0.07)]
+	for fi in 3:
+		var fb := BoxMesh.new()
+		fb.size = Vector3(ancho, alto / 3.0, fondo)
+		var fm: MeshInstance3D = _pieza(fb, franjas[fi])
+		fm.position = Vector3(0, (1.0 - float(fi)) * alto / 3.0, 0)
+		bolso.add_child(fm)
+	return bolso
+
+
+## Maniquí humano animado, mirando hacia -Z. Roles:
+## Miliciano (uniforme caqui, gorra, franela roja), Militar y Soldado del ejército (camuflado verde,
+## boina roja, pañuelo rojo), Colectivo (franela roja, pasamontañas y chaleco negro),
+## Mercenario (uniforme gris oscuro y casco) y Civil (ropa de calle y morral tricolor).
 ## Devuelve null si el modelo no está disponible (se usa entonces el cuerpo hecho con cajas).
 static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool = false) -> Node3D:
 	var esc: Node3D = cargar(MANIQUI)
@@ -128,25 +186,31 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 	var raiz := Node3D.new()
 	esc.rotation.y = PI
 	raiz.add_child(esc)
+	var ejercito := rol == "Militar" or rol == "Soldado del ejército"
+	var caqui := rol == "Miliciano"
+	var colectivo := rol == "Colectivo"
+	var merc := rol == "Mercenario"
+	var civil := not (ejercito or caqui or colectivo or merc)
 	var camisa: Color = color
-	var pantalon := Color(0.14, 0.18, 0.3)
-	var camuflado := false
+	var pantalon := Color(0.16, 0.2, 0.32)
 	var manga := 0.62
-	var militar := rol == "Soldado del ejército"
-	var caqui := rol == "Miliciano" or rol == "Militar"
-	if caqui:
-		# Uniforme caqui de la milicia, con franela roja debajo
+	if ejercito:
+		camisa = Color(0.2, 0.3, 0.13)
+		pantalon = Color(0.2, 0.3, 0.13)
+		manga = 0.9
+	elif caqui:
 		camisa = Color(0.62, 0.58, 0.42)
 		pantalon = Color(0.56, 0.52, 0.38)
 		manga = 0.9
-	elif rol == "Colectivo":
+	elif colectivo:
+		camisa = Color(0.8, 0.07, 0.07)
 		pantalon = Color(0.07, 0.07, 0.08)
-	elif militar:
-		camuflado = true
 		manga = 0.9
-		camisa = Color(0.28, 0.33, 0.2)
-		pantalon = Color(0.26, 0.31, 0.19)
-	var ropa: ShaderMaterial = Sombreadores.ropa(camisa, pantalon, Color(0.72, 0.52, 0.4), camuflado, manga, caqui)
+	elif merc:
+		camisa = Color(0.16, 0.17, 0.19)
+		pantalon = Color(0.12, 0.13, 0.15)
+		manga = 0.9
+	var ropa: ShaderMaterial = Sombreadores.ropa(camisa, pantalon, Color(0.72, 0.52, 0.4), ejercito, manga, caqui or ejercito)
 	for mi in esc.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = ropa
 	var ap := esc.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -163,16 +227,14 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 	var gorro: MeshInstance3D
 	var altura := 0.19
 	var inclina := Basis.IDENTITY
-	if rol == "Militar":
-		# Boina roja ladeada
+	if ejercito:
 		var bo := SphereMesh.new()
 		bo.radius = 0.17
 		bo.height = 0.13
 		gorro = _pieza(bo, Color(0.78, 0.05, 0.05))
 		altura = 0.16
 		inclina = Basis.from_euler(Vector3(0.0, 0.0, 0.22))
-	elif rol == "Miliciano":
-		# Gorra caqui con visera
+	elif caqui:
 		var cg := CylinderMesh.new()
 		cg.top_radius = 0.15
 		cg.bottom_radius = 0.155
@@ -184,69 +246,79 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		visera.position = Vector3(0, -0.035, 0.17)
 		gorro.add_child(visera)
 		altura = 0.15
-	elif rol == "Colectivo":
+	elif colectivo:
 		var sm := SphereMesh.new()
-		sm.radius = 0.14
-		sm.height = 0.22
+		sm.radius = 0.145
+		sm.height = 0.24
 		gorro = _pieza(sm, Color(0.05, 0.05, 0.06))
-		altura = 0.14
-	elif rol == "Soldado del ejército":
+		altura = 0.13
+	elif merc:
 		var sm2 := SphereMesh.new()
-		sm2.radius = 0.15
-		sm2.height = 0.24
-		gorro = _pieza(sm2, Color(0.2, 0.28, 0.15))
+		sm2.radius = 0.16
+		sm2.height = 0.26
+		gorro = _pieza(sm2, Color(0.07, 0.07, 0.08))
 		altura = 0.14
 	else:
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.28, 0.07, 0.28)
-		gorro = _pieza(bm, Color(0.2, 0.4, 0.75))
+		# Gorra de calle con visera
+		var gc := CylinderMesh.new()
+		gc.top_radius = 0.14
+		gc.bottom_radius = 0.15
+		gc.height = 0.1
+		var tonos: Array = [Color(0.15, 0.3, 0.7), Color(0.75, 0.1, 0.1), Color(0.1, 0.1, 0.12)]
+		var tono: Color = tonos[int(absf(color.r * 10.0)) % 3]
+		gorro = _pieza(gc, tono)
+		var vi2 := BoxMesh.new()
+		vi2.size = Vector3(0.2, 0.015, 0.1)
+		var visera2: MeshInstance3D = _pieza(vi2, tono)
+		visera2.position = Vector3(0, -0.035, 0.16)
+		gorro.add_child(visera2)
+		altura = 0.15
 	_adjuntar(skel, "Head", gorro, Transform3D(inclina, cabeza + Vector3(0, altura, 0.01)))
 
 	var ic: int = skel.find_bone("spine_03")
 	if ic >= 0:
 		var pecho: Vector3 = skel.get_bone_global_rest(ic).origin
-		if militar:
-			# Chaleco y, para el soldado, mochila
+		if ejercito or colectivo or merc:
+			# Chaleco tactico
 			var vm := BoxMesh.new()
 			vm.size = Vector3(0.36, 0.3, 0.24)
-			_adjuntar(skel, "spine_03", _pieza(vm, Color(0.16, 0.2, 0.14)), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.05, 0.0)))
-			if rol == "Soldado del ejército":
-				var mm := BoxMesh.new()
-				mm.size = Vector3(0.26, 0.34, 0.14)
-				_adjuntar(skel, "spine_03", _pieza(mm, Color(0.14, 0.18, 0.12)), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.03, -0.2)))
+			var cv := Color(0.14, 0.2, 0.12)
+			if colectivo or merc:
+				cv = Color(0.07, 0.07, 0.08)
+			_adjuntar(skel, "spine_03", _pieza(vm, cv), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.05, 0.0)))
+		if merc:
+			var mm := BoxMesh.new()
+			mm.size = Vector3(0.26, 0.34, 0.14)
+			_adjuntar(skel, "spine_03", _pieza(mm, Color(0.08, 0.08, 0.09)), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.03, -0.2)))
+		if civil:
+			# Morral tricolor a la espalda
+			_adjuntar(skel, "spine_03", _tricolor(0.26, 0.36, 0.13), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.03, -0.17)))
 		if lanzamisiles:
-			# Tubo lanzamisiles sobre el hombro derecho (en este esqueleto la derecha es -X y el frente +Z)
-			var tm := CylinderMesh.new()
-			tm.top_radius = 0.07
-			tm.bottom_radius = 0.07
-			tm.height = 1.0
-			var tubo: MeshInstance3D = _pieza(tm, Color(0.2, 0.25, 0.17))
-			var boca := CylinderMesh.new()
-			boca.top_radius = 0.085
-			boca.bottom_radius = 0.085
-			boca.height = 0.1
-			var bo2: MeshInstance3D = _pieza(boca, Color(0.05, 0.05, 0.05))
-			bo2.position = Vector3(0, 0.5, 0)
-			tubo.add_child(bo2)
-			_adjuntar(skel, "spine_03", tubo, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), pecho + Vector3(-0.2, 0.14, 0.08)))
-	# Bolso tricolor (amarillo, azul y rojo) en la cadera
+			# Lanzamisiles portatil sobre el hombro derecho (en este esqueleto la derecha es -X y el frente +Z)
+			_adjuntar(skel, "spine_03", _igla(), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), pecho + Vector3(-0.2, 0.14, 0.2)))
+	# Bolso tricolor en la cadera de los milicianos
 	var ip: int = skel.find_bone("pelvis")
-	if ip >= 0 and (rol == "Miliciano" or rol == "Militar"):
+	if ip >= 0 and caqui:
 		var cadera: Vector3 = skel.get_bone_global_rest(ip).origin
-		var bolso := Node3D.new()
-		var franjas: Array = [Color(0.98, 0.8, 0.05), Color(0.05, 0.2, 0.65), Color(0.8, 0.07, 0.07)]
-		for fi in 3:
-			var fb := BoxMesh.new()
-			fb.size = Vector3(0.1, 0.075, 0.24)
-			var fm: MeshInstance3D = _pieza(fb, franjas[fi])
-			fm.position = Vector3(0, (1.0 - float(fi)) * 0.075, 0)
-			bolso.add_child(fm)
-		_adjuntar(skel, "pelvis", bolso, Transform3D(Basis.IDENTITY, cadera + Vector3(0.27, 0.1, 0.02)))
-	# Fusil en la mano derecha: el cañón sigue el antebrazo
-	if rol != "Civil":
-		var ih2: int = skel.find_bone("hand_r")
-		if ih2 >= 0:
-			var mano: Vector3 = skel.get_bone_global_rest(ih2).origin
-			var b := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
-			_adjuntar(skel, "hand_r", _fusil(), Transform3D(b, mano + Vector3(-0.05, -0.02, 0.0)))
+		_adjuntar(skel, "pelvis", _tricolor(0.1, 0.22, 0.24), Transform3D(Basis.IDENTITY, cadera + Vector3(0.27, 0.1, 0.02)))
+	# Parche con la bandera en el brazo izquierdo del ejercito
+	if ejercito:
+		var ib: int = skel.find_bone("upperarm_l")
+		if ib >= 0:
+			var hombro: Vector3 = skel.get_bone_global_rest(ib).origin
+			var parche := Node3D.new()
+			var cols: Array = [Color(0.98, 0.8, 0.05), Color(0.05, 0.2, 0.65), Color(0.8, 0.07, 0.07)]
+			for fi in 3:
+				var pb := BoxMesh.new()
+				pb.size = Vector3(0.1, 0.012, 0.03)
+				var pm2: MeshInstance3D = _pieza(pb, cols[fi])
+				pm2.position = Vector3(0, 0, (float(fi) - 1.0) * 0.03)
+				parche.add_child(pm2)
+			_adjuntar(skel, "upperarm_l", parche, Transform3D(Basis.IDENTITY, hombro + Vector3(0.17, 0.045, 0.0)))
+	# Fusil de asalto en la mano derecha: el cañón sigue el antebrazo
+	var ih2: int = skel.find_bone("hand_r")
+	if ih2 >= 0:
+		var mano: Vector3 = skel.get_bone_global_rest(ih2).origin
+		var b := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+		_adjuntar(skel, "hand_r", _fusil(), Transform3D(b, mano + Vector3(-0.05, -0.02, 0.0)))
 	return raiz

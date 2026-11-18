@@ -176,7 +176,7 @@ func _build() -> void:
 		luz = _add_mesh(lm, Vector3(0, 1.4, 0), luz_mat)
 		# Soldados de pie sobre los patines, disparando por las puertas laterales
 		for lado in [-1.0, 1.0]:
-			var sold: Node3D = Modelos.humano(Color(0.22, 0.32, 0.18), "Soldado del ejército", "r")
+			var sold: Node3D = Modelos.humano(Color(0.16, 0.17, 0.19), "Mercenario", "r")
 			if sold != null:
 				sold.scale = Vector3(0.85, 0.85, 0.85)
 				sold.position = Vector3(lado * 1.15, -1.05, 0.5)

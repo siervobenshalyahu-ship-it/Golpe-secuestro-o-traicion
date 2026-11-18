@@ -109,11 +109,15 @@ varying vec3 lp;
 
 vec3 camuflar(vec3 base, vec3 p) {
 	float n = sin(p.x * 17.0 + p.z * 5.0) * sin(p.y * 14.0 + p.x * 3.0) + sin(p.z * 21.0 + p.y * 9.0);
-	if (n > 0.55) {
-		return vec3(0.1, 0.14, 0.08);
+	float m = sin(p.x * 9.0 + p.y * 13.0) * sin(p.z * 8.0 + p.x * 11.0);
+	if (n > 0.6) {
+		return vec3(0.07, 0.13, 0.06);
 	}
-	if (n < -0.55) {
-		return vec3(0.46, 0.41, 0.27);
+	if (n < -0.6) {
+		return vec3(0.27, 0.19, 0.09);
+	}
+	if (m > 0.55) {
+		return vec3(0.45, 0.4, 0.24);
 	}
 	return base;
 }
