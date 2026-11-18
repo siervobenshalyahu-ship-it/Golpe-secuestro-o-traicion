@@ -43,6 +43,10 @@ static func _sonido(nombre: String) -> AudioStreamWAV:
 			w = _crear(0.22, 220.0, 90.0, 0.5, 0.9)
 		"canon":
 			w = _crear(0.3, 260.0, 55.0, 0.6, 1.0)
+		"jet":
+			w = _crear(2.6, 260.0, 120.0, 0.93, 0.55)
+		"clic":
+			w = _crear(0.05, 1800.0, 900.0, 0.3, 0.4)
 		"emp":
 			w = _crear(0.6, 1500.0, 120.0, 0.2, 0.8)
 		_:

@@ -14,10 +14,18 @@ var aviso_label: Label
 var aviso_tween: Tween
 var boss_bar: ProgressBar
 var boss_label: Label
+var armor_bar: ProgressBar
+var ammo_bar: ProgressBar
+var misil_bar: ProgressBar
+var hp_txt: Label
+var armor_txt: Label
+var ammo_txt: Label
+var misil_txt: Label
 
 
 func _ready() -> void:
 	layer = 5
+	add_to_group("hud")
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -33,18 +41,15 @@ func _ready() -> void:
 	title_label.position = Vector2(24, 12)
 	root.add_child(title_label)
 
-	hp_bar = ProgressBar.new()
-	hp_bar.position = Vector2(24, 50)
-	hp_bar.custom_minimum_size = Vector2(320, 22)
-	hp_bar.size = Vector2(320, 22)
-	hp_bar.show_percentage = false
-	hp_bar.max_value = 100.0
-	hp_bar.value = 100.0
-	hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.85, 0.2, 0.2)
-	hp_bar.add_theme_stylebox_override("fill", fill)
-	root.add_child(hp_bar)
+	hp_bar = _barra(root, 50.0, Color(0.85, 0.2, 0.2), "VIDA")
+	hp_txt = hp_bar.get_child(0) as Label
+	armor_bar = _barra(root, 80.0, Color(0.25, 0.5, 0.95), "CHALECO")
+	armor_txt = armor_bar.get_child(0) as Label
+	ammo_bar = _barra(root, 110.0, Color(0.95, 0.78, 0.15), "BALAS")
+	ammo_txt = ammo_bar.get_child(0) as Label
+	misil_bar = _barra(root, 140.0, Color(0.95, 0.5, 0.15), "MISILES")
+	misil_txt = misil_bar.get_child(0) as Label
+	armor_bar.value = 0.0
 
 	time_label = _label("0", 34, Color.WHITE)
 	time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -65,7 +70,7 @@ func _ready() -> void:
 
 	objetivo_label = _label("", 24, Color(1.0, 0.85, 0.3))
 	objetivo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	objetivo_label.position = Vector2(24, 82)
+	objetivo_label.position = Vector2(24, 176)
 	objetivo_label.custom_minimum_size = Vector2(560, 0)
 	objetivo_label.size = Vector2(560, 60)
 	root.add_child(objetivo_label)
@@ -125,9 +130,46 @@ func set_title(t: String) -> void:
 	title_label.text = t
 
 
+func _barra(padre: Control, y: float, col: Color, nombre: String) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.position = Vector2(24, y)
+	b.custom_minimum_size = Vector2(320, 24)
+	b.size = Vector2(320, 24)
+	b.show_percentage = false
+	b.max_value = 100.0
+	b.value = 100.0
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	b.add_theme_stylebox_override("fill", fill)
+	var fondo := StyleBoxFlat.new()
+	fondo.bg_color = Color(0.05, 0.05, 0.07, 0.65)
+	b.add_theme_stylebox_override("background", fondo)
+	var l := _label("%s 100%%" % nombre, 16, Color.WHITE)
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_constant_override("outline_size", 4)
+	b.add_child(l)
+	padre.add_child(b)
+	return b
+
+
 func set_hp(hp: float, max_hp: float) -> void:
 	hp_bar.max_value = max_hp
 	hp_bar.value = hp
+	hp_txt.text = "VIDA %d%%" % int(round(hp / maxf(max_hp, 1.0) * 100.0))
+
+
+## Chaleco (0-100), balas (0-100) y misiles (0 a Player.MAX_MISILES) en porcentaje.
+func set_estado(armor: float, ammo: float, misiles: int) -> void:
+	armor_bar.value = armor
+	armor_txt.text = "CHALECO %d%%" % int(round(armor))
+	ammo_bar.value = ammo
+	ammo_txt.text = "BALAS %d%%" % int(round(ammo))
+	var pm: float = float(misiles) / float(Player.MAX_MISILES) * 100.0
+	misil_bar.value = pm
+	misil_txt.text = "MISILES %d%%" % int(round(pm))
 
 
 func set_time(t: float) -> void:

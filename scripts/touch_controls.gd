@@ -31,6 +31,10 @@ var emp_label: Label
 var emp_center := Vector2(900, 400)
 var emp_radius := 56.0
 var cover_label: Label
+var misil_btn: Panel
+var misil_label: Label
+var misil_center := Vector2(900, 300)
+var misil_radius := 58.0
 
 
 func _ready() -> void:
@@ -45,6 +49,9 @@ func _ready() -> void:
 	cover_btn = _circle(cover_radius, Color(0.2, 0.5, 0.9, 0.32), "COBERTURA")
 	emp_btn = _circle(emp_radius, Color(0.2, 0.8, 1.0, 0.32), "EMP")
 	emp_label = emp_btn.get_child(0) as Label
+	misil_btn = _circle(misil_radius, Color(1.0, 0.55, 0.15, 0.36), "MISIL")
+	misil_label = misil_btn.get_child(0) as Label
+	misil_label.add_theme_font_size_override("font_size", 18)
 	cover_label = cover_btn.get_child(0) as Label
 	cover_label.add_theme_font_size_override("font_size", 14)
 	get_viewport().size_changed.connect(_layout)
@@ -89,6 +96,8 @@ func _layout() -> void:
 	cover_btn.position = cover_center - Vector2(cover_radius, cover_radius)
 	emp_center = Vector2(sz.x - 370.0, sz.y - 260.0)
 	emp_btn.position = emp_center - Vector2(emp_radius, emp_radius)
+	misil_center = Vector2(sz.x - 190.0, sz.y - 360.0)
+	misil_btn.position = misil_center - Vector2(misil_radius, misil_radius)
 
 
 func bind(p: Player) -> void:
@@ -129,6 +138,8 @@ func _input(event: InputEvent) -> void:
 		if st.pressed:
 			if fire_touch == -1 and pos.distance_to(fire_center) <= fire_radius * 1.2:
 				fire_touch = st.index
+			elif pos.distance_to(misil_center) <= misil_radius * 1.25:
+				player.usar_misil()
 			elif pos.distance_to(emp_center) <= emp_radius * 1.25:
 				player.usar_emp()
 			elif pos.distance_to(cover_center) <= cover_radius * 1.25:
@@ -162,6 +173,7 @@ func _process(_delta: float) -> void:
 		return
 	var cd: float = player.emp_cd
 	emp_label.text = "EMP" if cd <= 0.0 else str(int(ceil(cd)))
+	misil_label.text = "MISIL %d" % player.misiles
 	player.firing = fire_touch != -1 or Input.is_key_pressed(KEY_SPACE)
 	var mv: Vector2 = stick_vec
 	if move_touch == -1:

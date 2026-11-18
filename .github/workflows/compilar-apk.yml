@@ -48,6 +48,12 @@ jobs:
       - name: Diagnóstico de personajes
         run: godot --headless --script res://tools/diagnostico.gd 2>&1 | grep -i "DIAG\|ERROR" | head -40 || true
 
+      - name: Revisar sintaxis de los scripts
+        run: |
+          for f in scripts/*.gd; do
+            godot --headless --check-only --script res://$f 2>&1 | grep -i "error" | sed "s|^|CHECK $f: |" | head -5
+          done || true
+
       - name: Exportar el APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore

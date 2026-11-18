@@ -268,6 +268,7 @@ func _combat(i: int, extra: int) -> String:
 	var cs := {"dead": false}
 	player.died.connect(func(): cs["dead"] = true)
 	player.hp_changed.connect(hud.set_hp)
+	player.estado.connect(hud.set_estado)
 	player.damaged.connect(hud.flash)
 	world.objetivo_completo.connect(_on_objetivo)
 	_jefe_ya = false
@@ -284,6 +285,7 @@ func _combat(i: int, extra: int) -> String:
 	world.crear_aliados(clampi(4 + i, 4, 9))
 	hud.set_title("Cap. %d · %s" % [i + 1, mis["titulo"]])
 	hud.set_hp(player.hp, player.max_hp)
+	hud.set_estado(player.armor, player.ammo, player.misiles)
 	hud.radio(str(mis["voz"]))
 
 	var radio: Array = ch["radio"]

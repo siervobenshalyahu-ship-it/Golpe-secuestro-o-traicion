@@ -5,8 +5,13 @@ extends CharacterBody3D
 signal hp_changed(hp: float, max_hp: float)
 signal damaged
 signal died
+signal estado(armor: float, ammo: float, misiles: int)
 
 const GRAVITY := 22.0
+const MAX_VIDA := 100.0
+const MAX_CHALECO := 100.0
+const MAX_BALAS := 100.0
+const MAX_MISILES := 5
 
 var max_hp := 100.0
 var hp := 100.0
@@ -16,6 +21,12 @@ var regen := 0.0
 var color := Color(0.8, 0.2, 0.2)
 var role := ""
 var emp_cd := 0.0
+var escala_dano := 1.0
+var armor := 0.0
+var ammo := 100.0
+var misiles := 3
+var misil_cd := 0.0
+var sin_balas_t := 0.0
 
 var controls_enabled := false
 var alive := true
@@ -42,8 +53,10 @@ var pierna_d: Node3D
 
 
 func setup(p: Dictionary) -> void:
-	max_hp = float(p["hp"])
+	# La vida llega como maximo a 100%; la resistencia de cada personaje se aplica al dano recibido.
+	max_hp = MAX_VIDA
 	hp = max_hp
+	escala_dano = MAX_VIDA / maxf(float(p["hp"]), 1.0)
 	speed = 6.0 * float(p["speed"])
 	dmg_mult = float(p["dmg"])
 	regen = float(p.get("regen", 0.0))
@@ -298,9 +311,20 @@ func _process(delta: float) -> void:
 	emp_cd = maxf(emp_cd - delta, 0.0)
 	if controls_enabled and alive and Input.is_key_pressed(KEY_E):
 		usar_emp()
+	misil_cd = maxf(misil_cd - delta, 0.0)
+	sin_balas_t = maxf(sin_balas_t - delta, 0.0)
 	if controls_enabled and alive and firing and fire_cd <= 0.0:
 		fire_cd = 0.16
-		_shoot()
+		if ammo >= 1.0:
+			ammo -= 1.0
+			_shoot()
+			estado.emit(armor, ammo, misiles)
+		elif sin_balas_t <= 0.0:
+			sin_balas_t = 1.0
+			Sfx.tocar(self, "clic", -8.0)
+			var h: Node = get_tree().get_first_node_in_group("hud")
+			if h != null and h.has_method("aviso"):
+				h.call("aviso", "SIN BALAS")
 
 
 func _shoot() -> void:
@@ -387,7 +411,13 @@ func _spark(pos: Vector3) -> void:
 func take_damage(amount: float) -> void:
 	if not alive:
 		return
-	var a: float = amount * (0.5 if crouching else 1.0)
+	var a: float = amount * (0.5 if crouching else 1.0) * escala_dano
+	# El chaleco absorbe el dano primero
+	if armor > 0.0:
+		var absorbe: float = minf(armor, a)
+		armor -= absorbe
+		a -= absorbe
+		estado.emit(armor, ammo, misiles)
 	hp = maxf(hp - a, 0.0)
 	hp_changed.emit(hp, max_hp)
 	damaged.emit()
@@ -406,3 +436,60 @@ func take_damage(amount: float) -> void:
 func heal(a: float) -> void:
 	hp = minf(hp + a, max_hp)
 	hp_changed.emit(hp, max_hp)
+
+
+## Recoge un objeto del suelo. Devuelve false si ya tienes ese recurso al tope (el objeto se queda).
+func recoger(tipo: String) -> bool:
+	match tipo:
+		"vida":
+			if hp >= max_hp - 0.01:
+				return false
+			heal(35.0)
+		"chaleco":
+			if armor >= MAX_CHALECO - 0.01:
+				return false
+			armor = minf(armor + 50.0, MAX_CHALECO)
+		"balas":
+			if ammo >= MAX_BALAS - 0.01:
+				return false
+			ammo = minf(ammo + 35.0, MAX_BALAS)
+		"misil":
+			if misiles >= MAX_MISILES:
+				return false
+			misiles += 1
+		_:
+			return false
+	estado.emit(armor, ammo, misiles)
+	return true
+
+
+## Dispara un misil teledirigido al enemigo más cercano a la mira (prefiere helicópteros y jefe).
+func usar_misil() -> void:
+	if not alive or not controls_enabled or misil_cd > 0.0:
+		return
+	if misiles <= 0:
+		var h: Node = get_tree().get_first_node_in_group("hud")
+		if h != null and h.has_method("aviso"):
+			h.call("aviso", "SIN MISILES")
+		return
+	var dir: Vector3 = -camera.global_transform.basis.z
+	var origen: Vector3 = camera.global_position
+	var mejor: Node3D = null
+	var mejor_p := 9999.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var en := e as Enemy
+		if en == null:
+			continue
+		var ang: float = dir.angle_to(en.global_position - origen)
+		var p: float = ang - (0.35 if en.kind != "drone" else 0.0)
+		if ang < 0.9 and p < mejor_p:
+			mejor_p = p
+			mejor = en
+	if mejor == null:
+		return
+	var w: Node = get_parent()
+	if w != null and w.has_method("lanzar_misil"):
+		misiles -= 1
+		misil_cd = 1.4
+		w.call("lanzar_misil", global_position + Vector3(0, 1.7, 0) + dir * 0.8, mejor)
+		estado.emit(armor, ammo, misiles)

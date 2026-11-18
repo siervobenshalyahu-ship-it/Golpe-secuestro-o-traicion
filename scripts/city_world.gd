@@ -25,6 +25,7 @@ var pickups: Array = []
 var aliados: Array = []
 var cubiertas: Array = []
 var amb_t := 1.0
+var avion_t := 6.0
 var idle := true
 var rng := RandomNumberGenerator.new()
 var flicker_lights: Array = []
@@ -44,6 +45,8 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 	_build_city()
 	_build_props()
 	_build_carros()
+	_build_tanques()
+	_esparcir_items()
 	if lugar == "miraflores":
 		_build_miraflores()
 		salida_pos = Vector3(0.0, 0.0, -21.0)
@@ -568,13 +571,14 @@ func spawn_enemy(kind: String) -> void:
 		if kind == "heli":
 			spawn_wreck(pos)
 			heli_derribado.emit()
+			soltar_item("misil", pos + Vector3(2.0, 0, 1.0))
+			soltar_item("balas", pos + Vector3(-2.0, 0, -1.0))
 			return
 		spawn_explosion(pos, 8.0 if kind == "boss" else (5.0 if big else 2.5))
 		if kind == "boss":
 			spawn_explosion(pos + Vector3(3, 1, 0), 6.0)
 			spawn_explosion(pos + Vector3(-3, -1, 2), 6.0)
-		if rng.randf() < minf((0.22 if kind == "drone" else 1.0) * GameState.dif("botiquin"), 1.0):
-			soltar_botiquin(pos)
+		_soltar_botin(pos, kind)
 	)
 
 
@@ -592,6 +596,11 @@ func _process(delta: float) -> void:
 	if idle and player != null:
 		player.yaw += delta * 0.12
 	_actualizar_botiquines(delta)
+	if not idle:
+		avion_t -= delta
+		if avion_t <= 0.0:
+			avion_t = rng.randf_range(24.0, 40.0)
+			_lanzar_aviones()
 	if not idle:
 		amb_t -= delta
 		if amb_t <= 0.0:
@@ -611,43 +620,203 @@ func _process(delta: float) -> void:
 			spawn_explosion(Vector3(cos(a) * rr, rng.randf_range(1.0, 10.0), sin(a) * rr), rng.randf_range(6.0, 12.0))
 
 
-# ------------------------------------------------------------------ botiquines
-func soltar_botiquin(pos: Vector3) -> void:
+# ------------------------------------------------------------------ objetos en el suelo
+## Tipos: vida (botiquín), chaleco, balas (cartuchos) y misil.
+func soltar_item(tipo: String, pos: Vector3) -> void:
 	var n := Node3D.new()
-	var caja := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.6, 0.6, 0.6)
-	caja.mesh = bm
-	caja.material_override = _mat(Color(0.15, 0.75, 0.3), 1.2)
-	n.add_child(caja)
-	var c1 := MeshInstance3D.new()
-	var b1 := BoxMesh.new()
-	b1.size = Vector3(0.62, 0.14, 0.14)
-	c1.mesh = b1
-	c1.material_override = _mat(Color(1, 1, 1), 2.0)
-	n.add_child(c1)
-	var c2 := MeshInstance3D.new()
-	var b2 := BoxMesh.new()
-	b2.size = Vector3(0.14, 0.14, 0.62)
-	c2.mesh = b2
-	c2.material_override = _mat(Color(1, 1, 1), 2.0)
-	n.add_child(c2)
+	n.set_meta("tipo", tipo)
+	var etiqueta := ""
+	var col := Color(1, 1, 1)
+	match tipo:
+		"vida":
+			etiqueta = "VIDA"
+			col = Color(0.2, 0.9, 0.35)
+			var caja := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.6, 0.5, 0.6)
+			caja.mesh = bm
+			caja.material_override = _mat(Color(0.9, 0.9, 0.9), 0.6)
+			n.add_child(caja)
+			var c1 := MeshInstance3D.new()
+			var b1 := BoxMesh.new()
+			b1.size = Vector3(0.62, 0.14, 0.14)
+			c1.mesh = b1
+			c1.material_override = _mat(Color(0.9, 0.1, 0.1), 2.0)
+			n.add_child(c1)
+			var c2 := MeshInstance3D.new()
+			var b2 := BoxMesh.new()
+			b2.size = Vector3(0.14, 0.52, 0.62)
+			c2.mesh = b2
+			c2.material_override = _mat(Color(0.9, 0.1, 0.1), 2.0)
+			n.add_child(c2)
+		"chaleco":
+			etiqueta = "CHALECO"
+			col = Color(0.35, 0.6, 1.0)
+			var torso := MeshInstance3D.new()
+			var tb := BoxMesh.new()
+			tb.size = Vector3(0.6, 0.7, 0.28)
+			torso.mesh = tb
+			torso.material_override = _mat(Color(0.12, 0.2, 0.45), 1.0)
+			n.add_child(torso)
+			for lado in [-1.0, 1.0]:
+				var hb := BoxMesh.new()
+				hb.size = Vector3(0.16, 0.22, 0.3)
+				var hm := MeshInstance3D.new()
+				hm.mesh = hb
+				hm.material_override = _mat(Color(0.12, 0.2, 0.45), 1.0)
+				hm.position = Vector3(lado * 0.2, 0.42, 0)
+				n.add_child(hm)
+			var pl := MeshInstance3D.new()
+			var pb := BoxMesh.new()
+			pb.size = Vector3(0.36, 0.34, 0.31)
+			pl.mesh = pb
+			pl.material_override = _mat(Color(0.5, 0.7, 1.0), 1.4)
+			n.add_child(pl)
+		"balas":
+			etiqueta = "BALAS"
+			col = Color(1.0, 0.8, 0.2)
+			var cj := MeshInstance3D.new()
+			var cb := BoxMesh.new()
+			cb.size = Vector3(0.6, 0.3, 0.4)
+			cj.mesh = cb
+			cj.material_override = _mat(Color(0.25, 0.3, 0.2), 0.6)
+			n.add_child(cj)
+			for k in 5:
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.045
+				cm.bottom_radius = 0.045
+				cm.height = 0.3
+				var cu := MeshInstance3D.new()
+				cu.mesh = cm
+				cu.material_override = _mat(Color(1.0, 0.78, 0.2), 1.8)
+				cu.position = Vector3(-0.2 + float(k) * 0.1, 0.28, 0)
+				n.add_child(cu)
+		"misil":
+			etiqueta = "MISIL"
+			col = Color(1.0, 0.5, 0.2)
+			var tb2 := CylinderMesh.new()
+			tb2.top_radius = 0.09
+			tb2.bottom_radius = 0.09
+			tb2.height = 1.0
+			var tu := MeshInstance3D.new()
+			tu.mesh = tb2
+			tu.material_override = _mat(Color(0.22, 0.27, 0.16), 0.8)
+			tu.rotation.z = PI * 0.5
+			n.add_child(tu)
+			var pm := CylinderMesh.new()
+			pm.top_radius = 0.0
+			pm.bottom_radius = 0.09
+			pm.height = 0.25
+			var pu := MeshInstance3D.new()
+			pu.mesh = pm
+			pu.material_override = _mat(Color(0.9, 0.15, 0.1), 2.0)
+			pu.rotation.z = -PI * 0.5
+			pu.position = Vector3(0.6, 0, 0)
+			n.add_child(pu)
+	var lb := Label3D.new()
+	lb.text = etiqueta
+	lb.font_size = 40
+	lb.pixel_size = 0.012
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.modulate = col
+	lb.outline_size = 10
+	lb.position = Vector3(0, 0.85, 0)
+	n.add_child(lb)
+	var luz := OmniLight3D.new()
+	luz.light_color = col
+	luz.light_energy = 0.9
+	luz.omni_range = 4.0
+	n.add_child(luz)
 	add_child(n)
 	n.global_position = Vector3(pos.x, 0.9, pos.z)
 	pickups.append(n)
 
 
+func soltar_botiquin(pos: Vector3) -> void:
+	soltar_item("vida", pos)
+
+
+## Lo que sueltan los enemigos al caer.
+func _soltar_botin(pos: Vector3, kind: String) -> void:
+	var k: float = GameState.dif("botiquin")
+	if kind == "drone":
+		var r: float = rng.randf()
+		if r < 0.18 * k:
+			soltar_item("vida", pos)
+		elif r < 0.18 * k + 0.3:
+			soltar_item("balas", pos)
+		elif r < 0.18 * k + 0.3 + 0.07 * k:
+			soltar_item("chaleco", pos)
+		elif r < 0.18 * k + 0.3 + 0.07 * k + 0.05:
+			soltar_item("misil", pos)
+	else:
+		soltar_item("vida", pos + Vector3(1.5, 0, 0))
+		soltar_item("chaleco", pos + Vector3(-1.5, 0, 0))
+		soltar_item("balas", pos + Vector3(0, 0, 1.5))
+		soltar_item("misil", pos + Vector3(0, 0, -1.5))
+
+
+## Reparte objetos por el suelo al empezar el capítulo.
+func _esparcir_items() -> void:
+	var k: float = GameState.dif("botiquin")
+	var lista: Array = []
+	for i in maxi(int(round(5.0 * k)), 2):
+		lista.append("vida")
+	for i in maxi(int(round(4.0 * k)), 1):
+		lista.append("chaleco")
+	for i in 9:
+		lista.append("balas")
+	for i in 3:
+		lista.append("misil")
+	for t in lista:
+		var a: float = rng.randf() * TAU
+		var r: float = rng.randf_range(5.0, 24.0)
+		soltar_item(str(t), Vector3(cos(a) * r, 0, sin(a) * r))
+
+
 func _actualizar_botiquines(delta: float) -> void:
 	if player == null or pickups.is_empty():
 		return
+	var t: float = float(Time.get_ticks_msec()) * 0.003
 	for n in pickups.duplicate():
 		var nd: Node3D = n
 		nd.rotation.y += delta * 2.0
+		nd.position.y = 0.9 + sin(t + nd.position.x) * 0.12
 		if nd.global_position.distance_to(player.global_position + Vector3(0, 1.0, 0)) < 1.9:
-			player.heal(30.0)
-			Sfx.tocar(self, "recoger")
-			pickups.erase(n)
-			nd.queue_free()
+			if player.recoger(str(nd.get_meta("tipo", "vida"))):
+				Sfx.tocar(self, "recoger")
+				pickups.erase(n)
+				nd.queue_free()
+
+
+## Tanques del ejército que defienden la zona.
+func _build_tanques() -> void:
+	var cant: int = 2 if (lugar == "avenida" or lugar == "miraflores") else 1
+	for i in cant:
+		var a: float = rng.randf() * TAU
+		var r: float = rng.randf_range(14.0, 23.0)
+		var tk := Tanque.new()
+		add_child(tk)
+		tk.position = Vector3(cos(a) * r, 0, sin(a) * r)
+		tk.rotation.y = rng.randf() * TAU
+		cubiertas.append(tk.position)
+
+
+## Cazas venezolanos que cruzan el cielo en formación dejando humo tricolor.
+func _lanzar_aviones() -> void:
+	var ang: float = rng.randf() * TAU
+	var dir := Vector3(cos(ang), 0, sin(ang))
+	var lado := Vector3(-dir.z, 0, dir.x)
+	var alto: float = rng.randf_range(48.0, 64.0)
+	var desvio: float = rng.randf_range(-20.0, 20.0)
+	for k in 3:
+		var av := Avion.new()
+		add_child(av)
+		av.dir = dir
+		var fila: float = float(k) - 1.0
+		av.global_position = dir * -190.0 + lado * (desvio + fila * 16.0) + dir * (-absf(fila) * 14.0) + Vector3(0, alto, 0)
+		av.look_at(av.global_position + dir, Vector3.UP)
+	Sfx.tocar(self, "jet", -6.0)
 
 
 # ------------------------------------------------------------------ objetivos de misión
