@@ -62,7 +62,7 @@ func _ready() -> void:
 		arma_h = "k"
 	if arma_h == "q":
 		arma_h = "r"
-	humano = Modelos.humano(col_h, rol_h, arma_h, rol == "milicia")
+	humano = Modelos.humano(col_h, rol_h, arma_h, rol == "milicia", true)
 	if humano != null:
 		add_child(humano)
 		Modelos.anim(humano, "Crouch_Idle", 0.0)

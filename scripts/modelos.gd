@@ -2,6 +2,10 @@ class_name Modelos
 extends RefCounted
 ## Carga de modelos 3D (Kenney y Quaternius, licencia CC0) y del maniquí animado.
 
+const PERSONAJES := "res://assets/humanos/"
+static var _biblio: AnimationLibrary
+static var _biblio_ruta := ""
+
 const MANIQUI := "res://assets/personajes/mannequin.glb"
 
 
@@ -170,13 +174,77 @@ static func _tricolor(ancho: float, alto: float, fondo: float) -> Node3D:
 	return bolso
 
 
+## Copia las animaciones del maniqui al esqueleto del personaje (mismos huesos), ajustando las rutas.
+static func _biblioteca(ruta: String) -> AnimationLibrary:
+	if _biblio != null and _biblio_ruta == ruta:
+		return _biblio
+	var man: Node3D = cargar(MANIQUI)
+	if man == null:
+		return null
+	var ap_m := man.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var sk_m := man.find_child("Skeleton3D", true, false) as Skeleton3D
+	if ap_m == null or sk_m == null:
+		man.free()
+		return null
+	var pref: String = str(ap_m.get_node(ap_m.root_node).get_path_to(sk_m))
+	var lib := AnimationLibrary.new()
+	for nombre in ap_m.get_animation_list():
+		var a: Animation = ap_m.get_animation(nombre).duplicate()
+		for t in a.get_track_count():
+			var tp: String = str(a.track_get_path(t))
+			if tp.begins_with(pref):
+				a.track_set_path(t, NodePath(ruta + tp.substr(pref.length())))
+		lib.add_animation(nombre, a)
+	man.free()
+	_biblio = lib
+	_biblio_ruta = ruta
+	return lib
+
+
+static func _animar(esc: Node3D, skel: Skeleton3D) -> AnimationPlayer:
+	var lib: AnimationLibrary = _biblioteca(str(esc.get_path_to(skel)))
+	if lib == null:
+		return null
+	var ap := AnimationPlayer.new()
+	esc.add_child(ap)
+	ap.add_animation_library("", lib)
+	return ap
+
+
+## Peinado, cejas y barba segun el rol (los cascos y pasamontañas no dejan ver el pelo).
+static func _peinar(skel: Skeleton3D, rol: String, mujer: bool, con_gorra: bool) -> void:
+	if rol == "Colectivo" or rol == "Mercenario":
+		return
+	var opciones: Array = ["Hair_Buns", "Hair_Long", "Hair_BuzzedFemale"] if mujer else ["Hair_SimpleParted", "Hair_Buzzed", "Hair_Buzzed"]
+	if con_gorra:
+		opciones = ["Hair_BuzzedFemale"] if mujer else ["Hair_Buzzed"]
+	var nombres: Array = [opciones[randi() % opciones.size()]]
+	if not mujer and randi() % 10 < 3:
+		nombres.append("Hair_Beard")
+	for n in nombres:
+		var h: Node3D = cargar(PERSONAJES + str(n) + ".gltf")
+		if h == null:
+			continue
+		for m in h.find_children("*", "MeshInstance3D", true, false):
+			var mi := MeshInstance3D.new()
+			mi.mesh = (m as MeshInstance3D).mesh
+			_adjuntar(skel, "Head", mi, Transform3D.IDENTITY)
+		h.free()
+
+
 ## Maniquí humano animado, mirando hacia -Z. Roles:
 ## Miliciano (uniforme caqui, gorra, franela roja), Militar y Soldado del ejército (camuflado verde,
 ## boina roja, pañuelo rojo), Colectivo (franela roja, pasamontañas y chaleco negro),
 ## Mercenario (uniforme gris oscuro y casco) y Civil (ropa de calle y morral tricolor).
 ## Devuelve null si el modelo no está disponible (se usa entonces el cuerpo hecho con cajas).
-static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool = false) -> Node3D:
-	var esc: Node3D = cargar(MANIQUI)
+static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool = false, permite_mujer: bool = false) -> Node3D:
+	# Personaje de Quaternius (cara, ojos y peinados); si no esta, se usa el maniqui liso.
+	var mujer: bool = permite_mujer and randi() % 10 < 3
+	var esc: Node3D = cargar(PERSONAJES + ("Superhero_Female_FullBody.gltf" if mujer else "Superhero_Male_FullBody.gltf"))
+	var nuevo: bool = esc != null
+	if esc == null:
+		mujer = false
+		esc = cargar(MANIQUI)
 	if esc == null:
 		return null
 	var skel := esc.find_child("Skeleton3D", true, false) as Skeleton3D
@@ -210,10 +278,24 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		camisa = Color(0.16, 0.17, 0.19)
 		pantalon = Color(0.12, 0.13, 0.15)
 		manga = 0.9
-	var ropa: ShaderMaterial = Sombreadores.ropa(camisa, pantalon, Color(0.72, 0.52, 0.4), ejercito, manga, caqui or ejercito)
+	var textura: Texture2D = null
+	if nuevo:
+		# Mangas largas llegan a la muneca; las cortas, a medio brazo
+		manga = 0.62 if manga > 0.7 else 0.34
+		var piel := "Piel_%s_%s.png" % ["Mujer" if mujer else "Hombre", "Clara" if randi() % 2 == 0 else "Oscura"]
+		if ResourceLoader.exists(PERSONAJES + piel):
+			textura = load(PERSONAJES + piel) as Texture2D
+	var ropa: ShaderMaterial = Sombreadores.ropa(camisa, pantalon, Color(0.72, 0.52, 0.4), ejercito, manga, caqui or ejercito, textura)
 	for mi in esc.find_children("*", "MeshInstance3D", true, false):
+		var nm: String = str(mi.name)
+		if nuevo and (nm.begins_with("Eyes") or nm.begins_with("Eyebrows")):
+			continue
 		(mi as MeshInstance3D).material_override = ropa
-	var ap := esc.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var ap: AnimationPlayer
+	if nuevo:
+		ap = _animar(esc, skel)
+	else:
+		ap = esc.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap != null:
 		ap.active = true
 		raiz.set_meta("anim", ap)
@@ -255,9 +337,10 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 	elif merc:
 		var sm2 := SphereMesh.new()
 		sm2.radius = 0.16
-		sm2.height = 0.26
+		sm2.height = 0.16
+		sm2.is_hemisphere = true
 		gorro = _pieza(sm2, Color(0.07, 0.07, 0.08))
-		altura = 0.14
+		altura = 0.09 if nuevo else 0.14
 	else:
 		# Gorra de calle con visera
 		var gc := CylinderMesh.new()
@@ -274,6 +357,8 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		gorro.add_child(visera2)
 		altura = 0.15
 	_adjuntar(skel, "Head", gorro, Transform3D(inclina, cabeza + Vector3(0, altura, 0.01)))
+	if nuevo:
+		_peinar(skel, rol, mujer, ejercito or caqui or merc)
 
 	var ic: int = skel.find_bone("spine_03")
 	if ic >= 0:
@@ -281,18 +366,18 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		if ejercito or colectivo or merc:
 			# Chaleco tactico
 			var vm := BoxMesh.new()
-			vm.size = Vector3(0.36, 0.3, 0.24)
+			vm.size = Vector3(0.44, 0.34, 0.3)
 			var cv := Color(0.14, 0.2, 0.12)
 			if colectivo or merc:
 				cv = Color(0.07, 0.07, 0.08)
 			_adjuntar(skel, "spine_03", _pieza(vm, cv), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.05, 0.0)))
 		if merc:
 			var mm := BoxMesh.new()
-			mm.size = Vector3(0.26, 0.34, 0.14)
-			_adjuntar(skel, "spine_03", _pieza(mm, Color(0.08, 0.08, 0.09)), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.03, -0.2)))
+			mm.size = Vector3(0.3, 0.38, 0.16)
+			_adjuntar(skel, "spine_03", _pieza(mm, Color(0.08, 0.08, 0.09)), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.03, -0.24)))
 		if civil:
 			# Morral tricolor a la espalda
-			_adjuntar(skel, "spine_03", _tricolor(0.26, 0.36, 0.13), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.03, -0.17)))
+			_adjuntar(skel, "spine_03", _tricolor(0.28, 0.38, 0.14), Transform3D(Basis.IDENTITY, pecho + Vector3(0, 0.03, -0.22)))
 		if lanzamisiles:
 			# Lanzamisiles portatil sobre el hombro derecho (en este esqueleto la derecha es -X y el frente +Z)
 			_adjuntar(skel, "spine_03", _igla(), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), pecho + Vector3(-0.2, 0.14, 0.2)))

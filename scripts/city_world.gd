@@ -302,7 +302,30 @@ const LETRAS_B := ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "
 
 
 ## Edificio del City Kit de Kenney mirando al centro. Devuelve false si no hay modelos.
+var heroes_usados := 0
+
+
+## Edificios completos de Quaternius (Downtown City MegaKit): pocos, porque tienen muchos poligonos.
+func _edificio_heroe(ang: float, r: float) -> bool:
+	if lugar == "barrio" or heroes_usados >= 6 or rng.randf() > 0.22:
+		return false
+	var nombre: String = ["Building_Small_1", "Building_Medium_2_001", "Building_Small_1", "Building_Medium_2_001", "Building_Large_2"][rng.randi() % 5]
+	if nombre == "Building_Large_2" and heroes_usados > 2:
+		nombre = "Building_Medium_2_001"
+	var ruta: String = "res://assets/downtown/%s.gltf" % nombre
+	if not ResourceLoader.exists(ruta):
+		return false
+	# El frente del modelo mira a +Z y el cuerpo se extiende hacia atras
+	var rot: float = rad_to_deg(atan2(-cos(ang), -sin(ang)))
+	var m: Node3D = _modelo(ruta, Vector3(cos(ang) * (r - 4.0), 0.0, sin(ang) * (r - 4.0)), rot, 1.0, true)
+	if m != null:
+		heroes_usados += 1
+	return m != null
+
+
 func _edificio_kenney(ang: float, r: float) -> bool:
+	if _edificio_heroe(ang, r):
+		return true
 	var ruta := ""
 	var ancho: float = rng.randf_range(10.0, 14.0)
 	if lugar == "barrio":
@@ -348,6 +371,14 @@ func _build_carros() -> void:
 		var c: Node3D = _modelo("res://assets/carros/%s.glb" % t2, p, rng.randf() * 360.0, 1.9, true)
 		if c != null:
 			cubiertas.append(p)
+	# Aires acondicionados no, pero si bolardos y materas a los lados de la avenida
+	for k in range(-8, 9):
+		if k % 2 != 0:
+			_modelo("res://assets/downtown/Prop_Bollard.gltf", Vector3(6.2, 0, float(k) * 6.0), 0.0, 1.0)
+			_modelo("res://assets/downtown/Prop_Bollard.gltf", Vector3(-6.2, 0, float(k) * 6.0), 0.0, 1.0)
+	for k in range(-6, 7):
+		if k % 3 == 0:
+			_modelo("res://assets/downtown/Prop_Planter_Single.gltf", Vector3(7.6, 0, float(k) * 6.0 + 3.0), 0.0, 1.0, true)
 	if lugar == "barrio":
 		for i in 14:
 			var a2: float = rng.randf() * TAU

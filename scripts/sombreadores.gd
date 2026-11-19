@@ -94,7 +94,7 @@ void fragment() {
 
 
 ## Ropa para el maniquí (que es de una sola pieza): camisa, pantalón, botas y piel según la altura del cuerpo.
-static func ropa(camisa: Color, pantalon: Color, piel: Color, camuflaje: bool = false, manga: float = 0.62, interior: bool = false) -> ShaderMaterial:
+static func ropa(camisa: Color, pantalon: Color, piel: Color, camuflaje: bool = false, manga: float = 0.62, interior: bool = false, textura: Texture2D = null) -> ShaderMaterial:
 	if _ropa == null:
 		_ropa = Shader.new()
 		_ropa.code = """
@@ -105,7 +105,10 @@ uniform vec4 piel : source_color = vec4(0.72, 0.52, 0.4, 1.0);
 uniform float camo = 0.0;
 uniform float manga = 0.62;
 uniform float interior = 0.0;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform float usa_tex = 0.0;
 varying vec3 lp;
+varying vec2 uvv;
 
 vec3 camuflar(vec3 base, vec3 p) {
 	float n = sin(p.x * 17.0 + p.z * 5.0) * sin(p.y * 14.0 + p.x * 3.0) + sin(p.z * 21.0 + p.y * 9.0);
@@ -124,21 +127,28 @@ vec3 camuflar(vec3 base, vec3 p) {
 
 void vertex() {
 	lp = VERTEX;
+	uvv = UV;
 }
 
 void fragment() {
 	float y = lp.y;
 	vec3 c = piel.rgb;
+	float tel = 1.0;
+	if (usa_tex > 0.5) {
+		vec3 t = texture(tex, uvv).rgb;
+		c = t;
+		tel = mix(1.0, dot(t, vec3(0.3, 0.59, 0.11)) * 1.6 + 0.2, 0.3);
+	}
 	if (y < 0.09) {
 		c = vec3(0.05, 0.05, 0.06);
 	} else if (y < 0.93) {
-		c = pantalon.rgb;
+		c = pantalon.rgb * tel;
 		if (camo > 0.5) {
 			c = camuflar(c, lp);
 		}
 	} else if (y < 1.5) {
 		if (abs(lp.x) < manga) {
-			c = camisa.rgb;
+			c = camisa.rgb * tel;
 			if (camo > 0.5) {
 				c = camuflar(c, lp);
 			}
@@ -162,4 +172,7 @@ void fragment() {
 	m.set_shader_parameter("camo", 1.0 if camuflaje else 0.0)
 	m.set_shader_parameter("manga", manga)
 	m.set_shader_parameter("interior", 1.0 if interior else 0.0)
+	if textura != null:
+		m.set_shader_parameter("tex", textura)
+		m.set_shader_parameter("usa_tex", 1.0)
 	return m
