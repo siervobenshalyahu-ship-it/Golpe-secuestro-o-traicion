@@ -62,6 +62,8 @@ func _construir(n_aa: int) -> void:
 		salida_pos = Vector3(0.0, 0.0, -21.0)
 	elif lugar == "avenida":
 		_build_avenida()
+	else:
+		_build_cuartel()
 	_build_antiaereos(n_aa)
 
 
@@ -320,6 +322,8 @@ func _build_city() -> void:
 		var d: float = rng.randf_range(8.0, 14.0)
 		var h: float = rng.randf_range(10.0, 34.0)
 		if lugar == "miraflores" and sin(ang) * r < -14.0:
+			continue
+		if lugar == "barrio" and _cerca_cuartel(ang, r):
 			continue
 		if _edificio_kenney(ang, r):
 			continue
@@ -1401,6 +1405,97 @@ func _palma(p: Vector3) -> void:
 		hoja.rotation_degrees = Vector3(-25.0, float(k) * 51.0, 0.0)
 		hoja.translate_object_local(Vector3(0, 0, -1.4))
 		add_child(hoja)
+
+
+## ¿Cae este punto del anillo de edificios sobre el terreno del Cuartel de la Montaña?
+func _cerca_cuartel(ang: float, r: float) -> bool:
+	var x: float = cos(ang) * r
+	var z: float = sin(ang) * r
+	return x < -16.0 and absf(z) < 24.0
+
+
+## Cuartel de la Montaña (4F): edificio crema con techo rojo, torres, arcos y la explanada roja con el sol.
+func _build_cuartel() -> void:
+	var crema := Color(0.93, 0.84, 0.62)
+	var rojo := Color(0.62, 0.1, 0.08)
+	var blanco := Color(0.96, 0.94, 0.88)
+	var cx := -31.0
+	# Cuerpo principal (de dos plantas) y bloque central más alto
+	_box(Vector3(14.0, 7.0, 26.0), Vector3(cx, 3.5, 0.0), crema)
+	_box(Vector3(15.0, 0.5, 27.0), Vector3(cx, 7.25, 0.0), rojo)
+	_box(Vector3(12.0, 3.0, 9.0), Vector3(cx, 8.5, 0.0), crema)
+	_box(Vector3(13.0, 0.5, 10.0), Vector3(cx, 10.25, 0.0), rojo)
+	# Torres laterales con cúpula roja
+	for tz in [-11.0, 11.0]:
+		_box(Vector3(3.0, 11.0, 3.0), Vector3(cx + 1.0, 5.5, tz), blanco)
+		_box(Vector3(3.8, 0.5, 3.8), Vector3(cx + 1.0, 11.2, tz), rojo)
+		_box(Vector3(2.0, 1.6, 2.0), Vector3(cx + 1.0, 12.0, tz), rojo)
+	# Arcos y ventanas en la fachada (mira hacia la calle, +X)
+	var fx: float = cx + 7.05
+	for k in range(-5, 6):
+		if k == 0:
+			continue
+		var zz: float = float(k) * 2.2
+		_box(Vector3(0.2, 2.4, 1.2), Vector3(fx, 1.6, zz), Color(0.2, 0.1, 0.06), false, 0.8)
+		_box(Vector3(0.2, 2.0, 1.0), Vector3(fx, 5.0, zz), Color(1.0, 0.85, 0.5), false, 2.0)
+	_box(Vector3(0.25, 3.4, 2.6), Vector3(fx, 1.7, 0.0), Color(0.25, 0.12, 0.06), false, 0.6)
+	# Cornisas blancas
+	_box(Vector3(0.3, 0.3, 26.0), Vector3(fx, 3.6, 0.0), blanco, false)
+	# Letrero 4F en el techo, iluminado
+	var l4 := Label3D.new()
+	l4.text = "4F"
+	l4.font_size = 220
+	l4.pixel_size = 0.012
+	l4.outline_size = 24
+	l4.modulate = Color(1.0, 0.15, 0.1)
+	l4.shaded = false
+	l4.no_depth_test = false
+	add_child(l4)
+	l4.position = Vector3(cx + 6.5, 12.2, 0.0)
+	l4.rotation_degrees.y = 90.0
+	# Explanada roja con el sol amarillo y el 4F
+	_box(Vector3(12.0, 0.06, 18.0), Vector3(cx + 14.0, 0.05, 0.0), Color(0.7, 0.14, 0.14), false, 0.5)
+	var sol := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 2.2
+	sm.bottom_radius = 2.2
+	sm.height = 0.04
+	sol.mesh = sm
+	sol.material_override = _mat(Color(1.0, 0.8, 0.15), 1.2)
+	add_child(sol)
+	sol.position = Vector3(cx + 14.0, 0.1, 0.0)
+	var suelo4 := Label3D.new()
+	suelo4.text = "4F"
+	suelo4.font_size = 200
+	suelo4.pixel_size = 0.012
+	suelo4.outline_size = 16
+	suelo4.modulate = Color(0.95, 0.9, 0.85)
+	suelo4.shaded = false
+	add_child(suelo4)
+	suelo4.position = Vector3(cx + 14.0, 0.16, 0.0)
+	suelo4.rotation_degrees = Vector3(-90.0, 90.0, 0.0)
+	var rot := Label3D.new()
+	rot.text = "Cuartel de la Montaña"
+	rot.font_size = 44
+	rot.pixel_size = 0.01
+	rot.outline_size = 12
+	rot.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	rot.modulate = Color(1.0, 0.85, 0.4)
+	add_child(rot)
+	rot.position = Vector3(cx + 7.0, 14.5, 0.0)
+	# Bandera tricolor en un mástil
+	_box(Vector3(0.12, 7.0, 0.12), Vector3(cx + 11.0, 3.5, 9.5), Color(0.8, 0.8, 0.8))
+	var cols: Array = [Color(0.95, 0.8, 0.1), Color(0.1, 0.25, 0.7), Color(0.8, 0.1, 0.1)]
+	for fi in 3:
+		_box(Vector3(0.05, 0.4, 1.8), Vector3(cx + 11.0, 6.6 - float(fi) * 0.4, 10.4), cols[fi], false)
+	# Luz cálida sobre la fachada y la explanada
+	for lz in [-8.0, 0.0, 8.0]:
+		var ol := OmniLight3D.new()
+		ol.light_color = Color(1.0, 0.75, 0.45)
+		ol.omni_range = 16.0
+		ol.light_energy = 1.6
+		ol.position = Vector3(cx + 10.0, 5.0, lz)
+		add_child(ol)
 
 
 func _build_avenida() -> void:
