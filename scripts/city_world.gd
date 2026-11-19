@@ -323,8 +323,6 @@ func _build_city() -> void:
 		var h: float = rng.randf_range(10.0, 34.0)
 		if lugar == "miraflores" and sin(ang) * r < -14.0:
 			continue
-		if lugar == "barrio" and _cerca_cuartel(ang, r):
-			continue
 		if _edificio_kenney(ang, r):
 			continue
 		var pos := Vector3(cos(ang) * r, h * 0.5, sin(ang) * r)
@@ -369,6 +367,8 @@ func _build_city() -> void:
 		var ang2: float = TAU * float(i) / 26.0 + rng.randf_range(-0.1, 0.1)
 		var r2: float = rng.randf_range(62.0, 95.0)
 		var h2: float = rng.randf_range(20.0, 60.0)
+		if lugar == "barrio" and sin(ang2) * r2 < -45.0 and absf(cos(ang2) * r2) < 60.0:
+			continue
 		if _lejano_kenney(ang2, r2):
 			continue
 		var lejos: Node3D = _edificio(Vector3(rng.randf_range(10.0, 20.0), h2, rng.randf_range(10.0, 20.0)),
@@ -1407,15 +1407,50 @@ func _palma(p: Vector3) -> void:
 		add_child(hoja)
 
 
-## ¿Cae este punto del anillo de edificios sobre el terreno del Cuartel de la Montaña?
-func _cerca_cuartel(ang: float, r: float) -> bool:
-	var x: float = cos(ang) * r
-	var z: float = sin(ang) * r
-	return x < -16.0 and absf(z) < 24.0
-
-
 ## Cuartel de la Montaña (4F): edificio crema con techo rojo, torres, arcos y la explanada roja con el sol.
 func _build_cuartel() -> void:
+	# Cerro al fondo del barrio, con el cuartel en la cima (se ve a lo lejos, de frente)
+	var n0: int = get_child_count()
+	_cuartel_modelo()
+	var pivote := Node3D.new()
+	add_child(pivote)
+	pivote.position = Vector3(0.0, 20.0, -92.0)
+	pivote.rotation_degrees.y = -90.0
+	pivote.scale = Vector3(1.3, 1.3, 1.3)
+	var piezas: Array = []
+	for k in range(n0, get_child_count() - 1):
+		piezas.append(get_child(k))
+	for pz in piezas:
+		var nodo: Node3D = pz
+		nodo.reparent(pivote, false)
+		nodo.position += Vector3(31.0, 0.0, 0.0)
+	var cerro := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 24.0
+	cm.bottom_radius = 62.0
+	cm.height = 20.0
+	cm.radial_segments = 16
+	cerro.mesh = cm
+	cerro.material_override = _mat(Color(0.2, 0.34, 0.16).lerp(env_data["tint"], 0.25))
+	add_child(cerro)
+	cerro.position = Vector3(0.0, 10.0, -92.0)
+	# Árboles en la ladera
+	for k in 22:
+		var a: float = rng.randf() * TAU
+		var rr: float = rng.randf_range(26.0, 52.0)
+		var h: float = 20.0 * (1.0 - (rr - 24.0) / 38.0)
+		var tr := MeshInstance3D.new()
+		var tm := SphereMesh.new()
+		tm.radius = rng.randf_range(2.5, 4.0)
+		tm.height = tm.radius * 2.0
+		tr.mesh = tm
+		tr.material_override = _mat(Color(0.1, 0.27, 0.1))
+		add_child(tr)
+		tr.position = Vector3(cos(a) * rr, h + 1.0, -92.0 + sin(a) * rr)
+
+
+## Edificio del Cuartel de la Montaña (4F), centrado cerca de x = -31, fachada hacia +X.
+func _cuartel_modelo() -> void:
 	var crema := Color(0.93, 0.84, 0.62)
 	var rojo := Color(0.62, 0.1, 0.08)
 	var blanco := Color(0.96, 0.94, 0.88)
