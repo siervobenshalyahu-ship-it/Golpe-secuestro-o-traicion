@@ -121,18 +121,31 @@ func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	var cielo := Sky.new()
-	var psm := ProceduralSkyMaterial.new()
-	psm.sky_top_color = env_data["sky"]
-	psm.sky_horizon_color = env_data["fog"]
-	psm.ground_horizon_color = env_data["fog"]
-	psm.ground_bottom_color = Color(0.05, 0.05, 0.06)
-	psm.sun_angle_max = 25.0
-	cielo.sky_material = psm
+	var noche: bool = bool(env_data.get("noche", false))
+	if noche:
+		var sh := Shader.new()
+		sh.code = SHADER_NOCHE
+		var snm := ShaderMaterial.new()
+		snm.shader = sh
+		var topc: Color = env_data["sky"]
+		var hor: Color = env_data["fog"]
+		snm.set_shader_parameter("top", Vector3(topc.r, topc.g, topc.b))
+		snm.set_shader_parameter("horizon", Vector3(hor.r * 0.8, hor.g * 0.8, hor.b * 0.9))
+		snm.set_shader_parameter("moon_dir", Vector3(-0.44, 0.64, -0.63))
+		cielo.sky_material = snm
+	else:
+		var psm := ProceduralSkyMaterial.new()
+		psm.sky_top_color = env_data["sky"]
+		psm.sky_horizon_color = env_data["fog"]
+		psm.ground_horizon_color = env_data["fog"]
+		psm.ground_bottom_color = Color(0.05, 0.05, 0.06)
+		psm.sun_angle_max = 25.0
+		cielo.sky_material = psm
 	e.sky = cielo
 	e.background_mode = Environment.BG_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = env_data["ambient"]
-	e.ambient_light_energy = 1.0
+	e.ambient_light_energy = 1.5 if noche else 1.0
 	e.fog_enabled = true
 	e.fog_light_color = env_data["fog"]
 	e.fog_density = float(env_data["fog_density"])
@@ -144,9 +157,111 @@ func _build_environment() -> void:
 	sun.light_color = env_data["sun"]
 	sun.light_energy = float(env_data["light"])
 	sun.rotation_degrees = Vector3(-48.0, 35.0, 0.0)
+	if noche:
+		# La luna esta donde esta la luz: se calcula la direccion hacia ella
+		sun.rotation_degrees = Vector3(-40.0, 215.0, 0.0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
+	if noche:
+		_crear_noche(sun)
+
+
+const SHADER_NOCHE := """
+shader_type sky;
+uniform vec3 top = vec3(0.02, 0.03, 0.07);
+uniform vec3 horizon = vec3(0.1, 0.08, 0.12);
+uniform vec3 moon_dir = vec3(0.45, 0.62, 0.64);
+
+float hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+void sky() {
+	vec3 d = normalize(EYEDIR);
+	float t = clamp(d.y, 0.0, 1.0);
+	vec3 col = mix(horizon, top, pow(t, 0.55));
+	if (d.y < 0.0) {
+		col = horizon * 0.5;
+	} else {
+		vec3 g = floor(d * 150.0);
+		float h = hash(g);
+		float star = step(0.9965, h) * smoothstep(0.02, 0.3, d.y);
+		col += vec3(star) * (0.5 + 0.5 * hash(g + 7.0));
+		float m = dot(d, normalize(moon_dir));
+		col += vec3(0.9, 0.93, 1.0) * smoothstep(0.9988, 0.9993, m);
+		col += vec3(0.18, 0.22, 0.32) * pow(max(m, 0.0), 80.0);
+	}
+	COLOR = col;
+}
+"""
+
+var noche_t := 0.0
+var reflectores: Array = []
+
+
+## Modo nocturno: reflectores que barren el cielo y fuego antiaéreo lejano.
+func _crear_noche(sun: DirectionalLight3D) -> void:
+	sun.light_energy = maxf(sun.light_energy, 0.8)
+	for i in 3:
+		var ang: float = TAU * float(i) / 3.0 + 0.6
+		var r: float = rng.randf_range(55.0, 85.0)
+		var haz := Node3D.new()
+		haz.position = Vector3(cos(ang) * r, 0, sin(ang) * r)
+		var cm := CylinderMesh.new()
+		cm.top_radius = 1.0
+		cm.bottom_radius = 0.3
+		cm.height = 150.0
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.85, 0.92, 1.0, 0.12)
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.material_override = mat
+		mi.position = Vector3(0, 75.0, 0)
+		haz.add_child(mi)
+		add_child(haz)
+		haz.rotation = Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
+		haz.set_meta("fase", rng.randf() * TAU)
+		haz.set_meta("vel", rng.randf_range(0.15, 0.35))
+		reflectores.append(haz)
+
+
+func _actualizar_noche(delta: float) -> void:
+	noche_t += delta
+	for hz in reflectores:
+		var h: Node3D = hz
+		var f: float = float(h.get_meta("fase")) + noche_t * float(h.get_meta("vel"))
+		h.rotation = Vector3(sin(f) * 0.45, 0, cos(f * 0.8) * 0.45)
+	# Trazadoras de fuego antiaéreo subiendo al cielo
+	trazadora_t -= delta
+	if trazadora_t <= 0.0:
+		trazadora_t = rng.randf_range(0.12, 0.45)
+		var a: float = rng.randf() * TAU
+		var rr: float = rng.randf_range(45.0, 95.0)
+		var origen := Vector3(cos(a) * rr, 0.5, sin(a) * rr)
+		var dir := Vector3(rng.randf_range(-0.25, 0.25), 1.0, rng.randf_range(-0.25, 0.25)).normalized()
+		var tr := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.14, 0.14, 4.0)
+		tr.mesh = bm
+		var tm := StandardMaterial3D.new()
+		tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		tm.albedo_color = Color(1.0, 0.75, 0.25)
+		tr.material_override = tm
+		add_child(tr)
+		tr.global_position = origen
+		tr.look_at(origen + dir, Vector3.RIGHT)
+		var tw := tr.create_tween()
+		tw.tween_property(tr, "global_position", origen + dir * 150.0, 1.6)
+		tw.tween_callback(tr.queue_free)
+
+
+var trazadora_t := 1.0
 
 
 func _build_ground() -> void:
@@ -627,6 +742,8 @@ func _process(delta: float) -> void:
 	if idle and player != null:
 		player.yaw += delta * 0.12
 	_actualizar_botiquines(delta)
+	if bool(env_data.get("noche", false)):
+		_actualizar_noche(delta)
 	if not idle:
 		avion_t -= delta
 		if avion_t <= 0.0:

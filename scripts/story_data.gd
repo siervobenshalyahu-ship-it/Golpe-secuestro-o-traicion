@@ -43,6 +43,8 @@ static func _env(sky: Color, fog: Color, density: float, ambient: Color, sun: Co
 		"sky": sky, "fog": fog, "fog_density": density, "ambient": ambient, "sun": sun,
 		"light": light, "tint": tint, "window": window, "lamp": Color(1.0, 0.78, 0.45),
 		"fires": fires, "blasts": blasts,
+		# Modo nocturno: cielo oscuro con estrellas, luna, reflectores, trazadoras y linterna
+		"noche": (sky.r + sky.g + sky.b) < 0.45,
 	}
 
 

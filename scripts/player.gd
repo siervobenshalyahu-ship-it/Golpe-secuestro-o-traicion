@@ -297,6 +297,20 @@ func _physics_process(delta: float) -> void:
 		heal(regen * delta)
 
 
+## Linterna para las misiones nocturnas.
+func poner_linterna() -> void:
+	if camera == null or camera.get_node_or_null("Linterna") != null:
+		return
+	var sl := SpotLight3D.new()
+	sl.name = "Linterna"
+	sl.light_color = Color(1.0, 0.95, 0.8)
+	sl.light_energy = 2.6
+	sl.spot_range = 45.0
+	sl.spot_angle = 30.0
+	sl.spot_attenuation = 0.8
+	camera.add_child(sl)
+
+
 func usar_emp() -> void:
 	if emp_cd > 0.0 or not alive or not controls_enabled:
 		return

@@ -283,6 +283,8 @@ func _combat(i: int, extra: int) -> String:
 	if mis.has("inicio"):
 		player.global_position = mis["inicio"]
 
+	if bool(ch["env"].get("noche", false)):
+		player.poner_linterna()
 	hud.visible = true
 	touch.visible = true
 	touch.bind(player)
