@@ -5,7 +5,33 @@ func _init() -> void:
 	var ps := load("res://assets/personajes/mannequin.glb") as PackedScene
 	print("DIAG cargado: ", ps != null)
 	if ps == null:
-		quit()
+		_probar_nuevo()
+	quit()
+
+
+func _probar_nuevo() -> void:
+	var h: Node3D = Modelos.humano(Color(0.8, 0.1, 0.1), "Miliciano", "r", true, false)
+	print("DIAG nuevo: ", h)
+	if h == null:
+		return
+	root.add_child(h)
+	var ap2 := h.get_meta("anim") as AnimationPlayer
+	print("DIAG nuevo AP: ", ap2, " animaciones ", ap2.get_animation_list().size() if ap2 != null else -1)
+	var sk2 := h.find_child("Skeleton3D", true, false) as Skeleton3D
+	print("DIAG nuevo Skeleton: ", sk2, " huesos ", sk2.get_bone_count() if sk2 != null else -1, " ruta ", h.get_path_to(sk2) if sk2 != null else "")
+	if ap2 == null or sk2 == null:
+		return
+	var an: Animation = ap2.get_animation("Jog_Fwd")
+	var p0: String = str(an.track_get_path(0))
+	print("DIAG nuevo pista0 ", p0, " resuelve ", ap2.get_node(ap2.root_node).has_node(NodePath(p0.split(":")[0])))
+	var i: int = sk2.find_bone("thigh_l")
+	var antes: Quaternion = sk2.get_bone_pose_rotation(i)
+	ap2.play("Jog_Fwd")
+	ap2.advance(0.2)
+	print("DIAG nuevo muslo antes ", antes, " despues ", sk2.get_bone_pose_rotation(i))
+	for m in h.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		print("DIAG nuevo malla ", mi.name, " aabb ", mi.get_aabb().size)
 		return
 	var esc: Node = ps.instantiate()
 	root.add_child(esc)
