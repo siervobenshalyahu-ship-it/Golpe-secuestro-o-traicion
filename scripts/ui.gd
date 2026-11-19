@@ -30,24 +30,50 @@ func _ready() -> void:
 	add_child(voz_btn)
 
 
-const AUDIO_3_ENERO := "res://assets/audio/madrugada_3_enero.ogg"
+const INTRO_VIDEO := "res://assets/video/introduccion.ogv"
 
 
-## Reproduce el audio de la madrugada del 3 de enero mientras se muestra la pantalla.
-func audio_historico() -> void:
-	var st := load(AUDIO_3_ENERO) as AudioStream
-	var pl := AudioStreamPlayer.new()
-	add_child(pl)
-	if st != null:
-		Voz.parar()
-		pl.stream = st
-		pl.volume_db = 0.0
-		pl.play()
-	await ask("Madrugada del 3 de enero",
-		"Audio grabado en esa madrugada. Se incluye en el juego para que quede en la memoria.\n\nEscúchalo completo (2 min 17 s). Cuando quieras seguir, toca Continuar.",
-		["Continuar"], "black")
-	pl.stop()
-	pl.queue_free()
+## Video de introducción (pantalla completa, con botón para saltarlo).
+func intro_video() -> void:
+	var st := load(INTRO_VIDEO) as VideoStream
+	if st == null:
+		return
+	Voz.parar()
+	for c in root.get_children():
+		c.queue_free()
+	root.visible = true
+	var fondo := ColorRect.new()
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.color = Color(0, 0, 0, 1)
+	root.add_child(fondo)
+	var marco := AspectRatioContainer.new()
+	marco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	marco.ratio = 540.0 / 964.0
+	marco.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	root.add_child(marco)
+	var vp := VideoStreamPlayer.new()
+	vp.stream = st
+	vp.expand = true
+	vp.volume_db = 0.0
+	marco.add_child(vp)
+	var saltar := Button.new()
+	saltar.text = "Saltar introducción"
+	saltar.add_theme_font_size_override("font_size", 26)
+	saltar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	saltar.offset_left = -330.0
+	saltar.offset_right = -20.0
+	saltar.offset_top = 20.0
+	saltar.offset_bottom = 80.0
+	root.add_child(saltar)
+	var estado := {"fin": false}
+	vp.finished.connect(func(): estado["fin"] = true)
+	saltar.pressed.connect(func(): estado["fin"] = true)
+	vp.play()
+	while not estado["fin"]:
+		await get_tree().process_frame
+	vp.stop()
+	for c in root.get_children():
+		c.queue_free()
 
 
 func ask(title: String, body: String, options: Array, style: String = "normal") -> int:

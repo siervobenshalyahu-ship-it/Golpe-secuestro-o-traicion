@@ -714,6 +714,7 @@ func spawn_enemy(kind: String) -> void:
 	if kind == "boss":
 		e.global_position = player.global_position + Vector3(cos(ang) * 30.0, 14.0, sin(ang) * 30.0)
 	e.died.connect(func(pos: Vector3):
+		_primera_baja()
 		if kind == "heli":
 			spawn_wreck(pos)
 			heli_derribado.emit()
@@ -726,6 +727,29 @@ func spawn_enemy(kind: String) -> void:
 			spawn_explosion(pos + Vector3(-3, -1, 2), 6.0)
 		_soltar_botin(pos, kind)
 	)
+
+
+var primera_baja := false
+
+
+## El primer enemigo caído del capítulo: un aliado lo grita (con voz y texto).
+func _primera_baja() -> void:
+	if primera_baja or idle:
+		return
+	primera_baja = true
+	var frase := "¡Cayó el primero!"
+	var quien := "milicia 1"
+	var vivos: Array = []
+	for a in aliados:
+		if is_instance_valid(a):
+			vivos.append(a)
+	if not vivos.is_empty():
+		var al: Node = vivos[rng.randi() % vivos.size()]
+		quien = "%s %d" % [str(al.get("rol")), int(al.get("indice"))]
+	Voz.grito(frase, quien, true)
+	var h: Node = get_tree().get_first_node_in_group("hud")
+	if h != null and h.has_method("aviso"):
+		h.call("aviso", frase)
 
 
 func alive_count() -> int:

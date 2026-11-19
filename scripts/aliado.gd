@@ -3,8 +3,8 @@ extends Node3D
 ## Defensor del barrio (milicia, colectivo o gente común): dispara a los drones y grita consignas.
 
 const GRITOS := {
-	"milicia": ["¡Aquí no pasan!", "¡Firmes, defendemos la patria!", "¡Cúbranse, vienen por el este!", "¡Fuego, fuego!"],
-	"colectivo": ["¡Este barrio es nuestro!", "¡Tumben ese dron, mi pana!", "¡No nos vamos a dejar!", "¡Por la calle, por la calle!"],
+	"milicia": ["¡Aquí no pasan!", "¡Firmes, defendemos la patria!", "¡Cúbranse, vienen por el este!", "¡Fuego, fuego!", "¡Tumba esa mierda!"],
+	"colectivo": ["¡Este barrio es nuestro!", "¡Tumba esa mierda, mi pana!", "¡No nos vamos a dejar!", "¡Por la calle, por la calle!"],
 	"gente": ["¡Defendamos nuestra casa!", "¡Que viva Venezuela!", "¡Fuera de aquí!", "¡Ayuda, vienen más!", "¡Aaah, cuidado!"],
 }
 
@@ -203,7 +203,11 @@ func _process(delta: float) -> void:
 			if aereo != null:
 				cd_misil = randf_range(7.0, 11.0)
 				w.call("lanzar_misil", global_position + Vector3(0, 1.6, 0), aereo)
-				Voz.grito("¡Misil al helicóptero!", "%s %d" % [rol, indice])
+				var frase: String = ["¡Tumba esa mierda!", "¡Misil al helicóptero!", "¡Tumba esa mierda!"][randi() % 3]
+				Voz.grito(frase, "%s %d" % [rol, indice], true)
+				var hud_n: Node = get_tree().get_first_node_in_group("hud")
+				if hud_n != null and hud_n.has_method("aviso"):
+					hud_n.call("aviso", frase)
 			else:
 				cd_misil = 1.5
 

@@ -61,11 +61,13 @@ static func decir(texto: String, quien: String = "narrador") -> void:
 
 
 ## Grito de combate: solo suena si no hay otra voz hablando (para no acumular).
-static func grito(texto: String, quien: String) -> void:
+static func grito(texto: String, quien: String, prioridad: bool = false) -> void:
 	if not activa:
 		return
 	if DisplayServer.tts_is_speaking():
-		return
+		if not prioridad:
+			return
+		DisplayServer.tts_stop()
 	decir(texto, quien)
 
 

@@ -29,6 +29,7 @@ func _ready() -> void:
 
 
 func _run_game() -> void:
+	await ui.intro_video()
 	while true:
 		await _title_and_select()
 		for i in chapters.size():
@@ -42,10 +43,10 @@ func _title_and_select() -> void:
 	while true:
 		var op: int = await ui.ask("GOLPE, SECUESTRO O TRAICIÓN",
 			"Obra de ficción inspirada en hechos reales.\nLos personajes y diálogos son inventados. El poder se representa con cargos: el Presidente, la Presidenta Encargada, el Comandante en Jefe.\n\nSiete capítulos. El tiempo pasa entre uno y otro. Cada decisión reescribe lo que viene.",
-			["Comenzar", "Escuchar el audio de la madrugada del 3 de enero"], "black")
+			["Comenzar", "Ver la introducción"], "black")
 		if op == 0:
 			break
-		await ui.audio_historico()
+		await ui.intro_video()
 	var opts: Array = []
 	var body := "Elige quién eres. Cada uno ve la misma historia desde otro lugar.\n\n"
 	for key in ORDER:
@@ -74,9 +75,6 @@ func _play_chapter(i: int) -> void:
 	if between != "":
 		skip_body += "\n\n" + between
 	await ui.ask(str(ch["time"]), skip_body, ["Continuar"], "black")
-	if i == 1:
-		# La madrugada del ataque: aqui se escucha el audio original
-		await ui.audio_historico()
 
 	# 2. Escenario 3D (queda de fondo mientras lees)
 	world = CityWorld.new()
