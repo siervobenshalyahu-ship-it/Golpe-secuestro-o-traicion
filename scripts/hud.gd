@@ -212,6 +212,16 @@ func radio(text: String) -> void:
 	radio_tween.tween_property(radio_label, "modulate:a", 0.0, 1.0)
 
 
+## Funde la pantalla a negro (a=1) o la devuelve (a=0) en t segundos.
+func fundir(a: float, t: float) -> void:
+	flash_rect.color = Color(0, 0, 0, flash_rect.color.a)
+	var tw := create_tween()
+	tw.tween_property(flash_rect, "color:a", a, t)
+	await tw.finished
+	if a <= 0.0:
+		flash_rect.color = Color(1, 0, 0, 0)
+
+
 func flash() -> void:
 	flash_rect.color.a = 0.35
 	var tw := create_tween()

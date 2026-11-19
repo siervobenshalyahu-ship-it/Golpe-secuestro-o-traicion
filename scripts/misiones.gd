@@ -11,28 +11,47 @@ static func para(i: int) -> Dictionary:
 		{
 			"titulo": "Avisa a los vecinos", "tiempo": 85.0, "lugar": "barrio", "aa": 0, "sitio": "Barrio de Caracas",
 			"voz": "Radio comunitaria: Los drones ya están sobre el barrio. Avisen casa por casa, rápido.",
-			"fases": [{"tipo": "aviso", "n": 4, "texto": "Avisa a los vecinos"}],
+			"fases": [
+				{"tipo": "aviso", "n": 4, "texto": "Avisa a los vecinos"},
+				{"tipo": "puerta", "texto": "Sal del barrio hacia la avenida", "lugar": "avenida"},
+				{"tipo": "zona", "secs": 16.0, "texto": "Cruza la avenida"},
+			],
 		},
 		{
 			"titulo": "Defiende la antena", "tiempo": 80.0, "lugar": "avenida", "aa": 1, "sitio": "Avenida Urdaneta · Caracas",
 			"voz": "La Voz: Si cae la antena nos quedamos sin radio. Aguanten ahí, nadie se mueva.",
-			"fases": [{"tipo": "zona", "secs": 32.0, "texto": "Defiende la antena"}],
+			"fases": [
+				{"tipo": "zona", "secs": 32.0, "texto": "Defiende la antena"},
+				{"tipo": "puerta", "texto": "Sube al cerro", "lugar": "barrio"},
+				{"tipo": "aviso", "n": 2, "texto": "Avisa a los vecinos del cerro"},
+			],
 		},
 		{
 			"titulo": "Apaga las antenas", "tiempo": 110.0, "lugar": "barrio", "aa": 0, "sitio": "Cerro y barrio alto",
 			"voz": "Vecina: Esas antenas guían a los drones. Quédate junto a cada una hasta apagarla.",
-			"fases": [{"tipo": "sabotaje", "n": 3, "texto": "Antena de control"}],
+			"fases": [
+				{"tipo": "sabotaje", "n": 3, "texto": "Antena de control"},
+				{"tipo": "puerta", "texto": "Baja a la avenida", "lugar": "avenida"},
+				{"tipo": "rescate", "n": 2, "texto": "Rescata a los civiles"},
+			],
 		},
 		{
 			"titulo": "Rescata a los civiles", "tiempo": 100.0, "lugar": "avenida", "aa": 1, "sitio": "Avenida bombardeada",
 			"voz": "Radio: Hay familias atrapadas entre los escombros. Sáquenlas de ahí antes de que caiga otra ráfaga.",
-			"fases": [{"tipo": "rescate", "n": 5, "texto": "Rescata a los civiles"}],
+			"fases": [
+				{"tipo": "rescate", "n": 5, "texto": "Rescata a los civiles"},
+				{"tipo": "puerta", "texto": "Sigue hacia Miraflores", "lugar": "barrio"},
+				{"tipo": "zona", "secs": 14.0, "texto": "Aguanta el cruce"},
+			],
 		},
 		{
-			"titulo": "Llega al Palacio de Miraflores", "tiempo": 95.0, "lugar": "miraflores", "aa": 2, "sitio": "Plaza del Palacio de Miraflores",
+			"titulo": "Llega al Palacio de Miraflores", "tiempo": 130.0, "lugar": "avenida", "aa": 1, "sitio": "Avenida hacia Miraflores",
 			"voz": "Radio: Las baterías antiaéreas cubren la plaza de Miraflores. Corre hasta el palacio y no te detengas.",
-			"inicio": Vector3(0.0, 0.1, 16.0),
-			"fases": [{"tipo": "salida", "n": 1, "texto": "Llega al Palacio"}],
+			"fases": [
+				{"tipo": "zona", "secs": 14.0, "texto": "Abre paso por la avenida"},
+				{"tipo": "puerta", "texto": "Entra a la plaza de Miraflores", "lugar": "miraflores", "aa": 2},
+				{"tipo": "salida", "n": 1, "texto": "Llega al Palacio"},
+			],
 		},
 		{
 			"titulo": "El Dron Nodriza", "tiempo": 150.0, "lugar": "miraflores", "aa": 3, "sitio": "Palacio de Miraflores",

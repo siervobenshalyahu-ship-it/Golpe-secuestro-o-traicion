@@ -231,7 +231,7 @@ func _iniciar_fase(fase: Dictionary) -> void:
 	var tipo: String = str(fase["tipo"])
 	var texto: String = str(fase.get("texto", ""))
 	match tipo:
-		"aviso", "rescate", "sabotaje", "salida":
+		"aviso", "rescate", "sabotaje", "salida", "puerta":
 			world.crear_objetivos(tipo, int(fase.get("n", 1)), texto)
 		"zona":
 			world.crear_objetivos("zona", 1, texto, float(fase["secs"]))
@@ -242,6 +242,15 @@ func _iniciar_fase(fase: Dictionary) -> void:
 			hud.aviso("¡DRON NODRIZA!")
 			Voz.decir("Alerta. El Dron Nodriza ha entrado en el área. Todos los cañones sobre él.", "Radio")
 	hud.aviso(texto)
+
+
+func _nombre_zona(l: String) -> String:
+	match l:
+		"avenida":
+			return "Avenida"
+		"miraflores":
+			return "Plaza de Miraflores"
+	return "Barrio"
 
 
 func _combat(i: int, extra: int) -> String:
@@ -277,9 +286,6 @@ func _combat(i: int, extra: int) -> String:
 	player.damaged.connect(hud.flash)
 	world.objetivo_completo.connect(_on_objetivo)
 	_jefe_ya = false
-
-	if mis.has("inicio"):
-		player.global_position = mis["inicio"]
 
 	if bool(ch["env"].get("noche", false)):
 		player.poner_linterna()
@@ -362,6 +368,17 @@ func _combat(i: int, extra: int) -> String:
 				if g != "":
 					texto += "\n" + g
 			if terminada:
+				if tipo == "puerta":
+					player.controls_enabled = false
+					hud.aviso("Zona nueva")
+					await hud.fundir(1.0, 0.5)
+					world.cambiar_zona(str(fase["lugar"]), int(fase.get("aa", mis["aa"])))
+					world.crear_aliados(clampi(4 + i, 4, 9))
+					t_left += 30.0
+					await get_tree().create_timer(0.4).timeout
+					await hud.fundir(0.0, 0.6)
+					player.controls_enabled = true
+					hud.set_title("Cap. %d · %s · %s" % [i + 1, mis["titulo"], _nombre_zona(str(fase["lugar"]))])
 				fi += 1
 				fase_activa = false
 				hud.set_boss(0.0, 1.0, false)

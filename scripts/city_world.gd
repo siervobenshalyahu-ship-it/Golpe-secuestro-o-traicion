@@ -40,6 +40,15 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 	env_data = env
 	lugar = sitio
 	rng.randomize()
+	_construir(n_aa)
+	player = Player.new()
+	player.setup(pdata)
+	add_child(player)
+	player.position = Vector3(0, 0.1, 0)
+	player.yaw = rng.randf() * TAU
+
+
+func _construir(n_aa: int) -> void:
 	_build_environment()
 	_build_ground()
 	_build_city()
@@ -47,17 +56,32 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 	_build_carros()
 	_build_tanques()
 	_esparcir_items()
+	salida_pos = Vector3(0.0, 0.0, -17.0)
 	if lugar == "miraflores":
 		_build_miraflores()
 		salida_pos = Vector3(0.0, 0.0, -21.0)
 	elif lugar == "avenida":
 		_build_avenida()
 	_build_antiaereos(n_aa)
-	player = Player.new()
-	player.setup(pdata)
-	add_child(player)
-	player.position = Vector3(0, 0.1, 0)
-	player.yaw = rng.randf() * TAU
+
+
+## Pasa a otra escena (barrio, avenida, plaza de Miraflores) conservando al jugador.
+func cambiar_zona(nuevo: String, n_aa: int) -> void:
+	limpiar_objetivos()
+	limpiar_aliados()
+	clear_enemies()
+	for h in get_children():
+		if h != player:
+			h.queue_free()
+	pickups.clear()
+	cubiertas.clear()
+	flicker_lights.clear()
+	antiaereos.clear()
+	reflectores.clear()
+	lugar = nuevo
+	_construir(n_aa)
+	player.global_position = Vector3(0.0, 0.1, 16.0)
+	player.yaw = 0.0
 
 
 # ------------------------------------------------------------------ helpers
@@ -469,21 +493,30 @@ func _lejano_kenney(ang: float, r: float) -> bool:
 
 
 ## Carros abandonados y arboles: dan vida a la calle y sirven de cobertura.
+## Punto al azar entre dos radios, siempre fuera del carril central para no cerrar el camino.
+func _punto_libre(rmin: float, rmax: float) -> Vector3:
+	for _i in 12:
+		var a: float = rng.randf() * TAU
+		var r: float = rng.randf_range(rmin, rmax)
+		var p := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		if absf(p.x) >= 4.5:
+			return p
+	return Vector3(5.5 if rng.randf() < 0.5 else -5.5, 0.0, rng.randf_range(-rmax, rmax))
+
+
 func _build_carros() -> void:
 	var tipos: Array = ["sedan", "taxi", "police", "truck", "van", "suv", "suv-luxury", "delivery", "ambulance", "hatchback-sports", "sedan-sports", "garbage-truck", "firetruck"]
 	# En fila a los lados de la avenida
 	for k in range(-6, 7):
-		if k % 2 == 0 and rng.randf() < 0.7:
+		if k % 3 == 0 and rng.randf() < 0.6:
 			var lado: float = 1.0 if rng.randf() < 0.5 else -1.0
 			var t: String = tipos[rng.randi() % tipos.size()]
-			_modelo("res://assets/carros/%s.glb" % t, Vector3(lado * 3.6, 0, float(k) * 7.5 + rng.randf_range(-2.0, 2.0)), 90.0 + (0.0 if lado > 0 else 180.0) + rng.randf_range(-6.0, 6.0), 1.9, true)
+			_modelo("res://assets/carros/%s.glb" % t, Vector3(lado * 7.6, 0, float(k) * 7.5 + rng.randf_range(-2.0, 2.0)), 90.0 + (0.0 if lado > 0 else 180.0) + rng.randf_range(-6.0, 6.0), 1.5, true)
 	# Atravesados como barricada
-	for i in 8:
-		var a: float = rng.randf() * TAU
-		var r: float = rng.randf_range(7.0, 20.0)
-		var p := Vector3(cos(a) * r, 0, sin(a) * r)
+	for i in 2:
+		var p: Vector3 = _punto_libre(10.0, 20.0)
 		var t2: String = tipos[rng.randi() % tipos.size()]
-		var c: Node3D = _modelo("res://assets/carros/%s.glb" % t2, p, rng.randf() * 360.0, 1.9, true)
+		var c: Node3D = _modelo("res://assets/carros/%s.glb" % t2, p, rng.randf() * 360.0, 1.5, true)
 		if c != null:
 			cubiertas.append(p)
 	# Aires acondicionados no, pero si bolardos y materas a los lados de la avenida
@@ -504,10 +537,8 @@ func _build_carros() -> void:
 func _build_props() -> void:
 	var metal := Color(0.22, 0.26, 0.24)
 	# Muros de sacos de arena: cobertura para los defensores
-	for i in 9:
-		var sa: float = rng.randf() * TAU
-		var sr: float = rng.randf_range(7.0, 18.0)
-		var sp := Vector3(cos(sa) * sr, 0.0, sin(sa) * sr)
+	for i in 4:
+		var sp: Vector3 = _punto_libre(8.0, 18.0)
 		var rot: float = rng.randf() * 180.0
 		var muro := Node3D.new()
 		add_child(muro)
@@ -520,26 +551,23 @@ func _build_props() -> void:
 				saco.position = Vector3(-1.5 + float(k) * 1.0 + (0.5 if fila % 2 == 1 else 0.0), 0.21 + float(fila) * 0.42, 0.0)
 		cubiertas.append(sp)
 	# Barricadas
-	for i in 14:
-		var ang: float = rng.randf() * TAU
-		var r: float = rng.randf_range(6.0, 16.0)
-		cubiertas.append(Vector3(cos(ang) * r, 0.0, sin(ang) * r))
-		var bar: Node3D = _modelo("res://assets/calles/construction-barrier.glb", Vector3(cos(ang) * r, 0, sin(ang) * r), rng.randf() * 180.0, -4.2, true)
+	for i in 4:
+		var bp: Vector3 = _punto_libre(8.0, 16.0)
+		cubiertas.append(bp)
+		var bar: Node3D = _modelo("res://assets/calles/construction-barrier.glb", bp, rng.randf() * 180.0, -3.2, true)
 		if bar == null:
-			bar = _box(Vector3(4.5, 1.1, 0.7), Vector3(cos(ang) * r, 0.55, sin(ang) * r), metal)
+			bar = _box(Vector3(3.5, 1.1, 0.7), bp + Vector3(0, 0.55, 0), metal)
 			bar.rotation.y = rng.randf() * PI
 	# Cajas
-	for i in 9:
-		var ang: float = rng.randf() * TAU
-		var r: float = rng.randf_range(5.0, 18.0)
-		var cr: Node3D = _modelo("res://assets/armas/crate-medium.glb", Vector3(cos(ang) * r, 0, sin(ang) * r), rng.randf() * 360.0, -1.9, true)
+	for i in 3:
+		var cp: Vector3 = _punto_libre(6.0, 18.0)
+		var cr: Node3D = _modelo("res://assets/armas/crate-medium.glb", cp, rng.randf() * 360.0, -1.6, true)
 		if cr == null:
-			cr = _box(Vector3(1.2, 1.2, 1.2), Vector3(cos(ang) * r, 0.6, sin(ang) * r), Color(0.35, 0.26, 0.16))
+			cr = _box(Vector3(1.2, 1.2, 1.2), cp + Vector3(0, 0.6, 0), Color(0.35, 0.26, 0.16))
 			cr.rotation.y = rng.randf() * PI
 	# Tanques de agua
-	for i in 3:
-		var ang: float = rng.randf() * TAU
-		var r: float = rng.randf_range(10.0, 20.0)
+	for i in 1:
+		var tp: Vector3 = _punto_libre(10.0, 20.0)
 		var tank := StaticBody3D.new()
 		var tm := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
@@ -555,13 +583,11 @@ func _build_props() -> void:
 		sh.height = 2.2
 		cs.shape = sh
 		tank.add_child(cs)
-		tank.position = Vector3(cos(ang) * r, 1.1, sin(ang) * r)
+		tank.position = tp + Vector3(0, 1.1, 0)
 		add_child(tank)
 	# Autos abandonados
-	for i in 3:
-		var ang: float = rng.randf() * TAU
-		var r: float = rng.randf_range(9.0, 20.0)
-		var car := _box(Vector3(4.2, 1.0, 1.9), Vector3(cos(ang) * r, 0.5, sin(ang) * r), Color(0.3, 0.12, 0.1))
+	for i in 0:
+		var car := _box(Vector3(4.2, 1.0, 1.9), _punto_libre(9.0, 20.0) + Vector3(0, 0.5, 0), Color(0.3, 0.12, 0.1))
 		car.rotation.y = rng.randf() * PI
 		var cab := MeshInstance3D.new()
 		var cb := BoxMesh.new()
@@ -1008,7 +1034,7 @@ func crear_objetivos(tipo: String, n: int, nombre: String, secs: float = 0.0) ->
 		var ang: float = base_ang + TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
 		var r: float = rng.randf_range(9.0, 19.0)
 		var p := Vector3(cos(ang) * r, 0.0, sin(ang) * r)
-		if tipo == "salida":
+		if tipo == "salida" or tipo == "puerta":
 			p = salida_pos
 		elif tipo == "zona":
 			p = Vector3(cos(base_ang) * 10.0, 0.0, sin(base_ang) * 10.0)
@@ -1034,6 +1060,9 @@ func _nuevo_objetivo(tipo: String, p: Vector3, nombre: String, secs: float) -> v
 		"salida":
 			col = Color(1.0, 1.0, 1.0)
 			o.radio = 3.0
+		"puerta":
+			col = Color(0.4, 0.85, 1.0)
+			o.radio = 3.5
 	var nodo := Node3D.new()
 	add_child(nodo)
 	nodo.position = p
