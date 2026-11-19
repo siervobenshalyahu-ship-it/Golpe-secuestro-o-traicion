@@ -59,8 +59,11 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/tools/golpe.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: golpe
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: golpe-chamos-2026
         run: |
-          godot --headless --verbose --export-debug "Android" build/golpe.apk
+          godot --headless --verbose --export-release "Android" build/golpe.apk
           ls -la build
 
       - uses: actions/upload-artifact@v4
