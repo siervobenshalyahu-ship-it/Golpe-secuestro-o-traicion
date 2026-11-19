@@ -30,6 +30,26 @@ func _ready() -> void:
 	add_child(voz_btn)
 
 
+const AUDIO_3_ENERO := "res://assets/audio/madrugada_3_enero.ogg"
+
+
+## Reproduce el audio de la madrugada del 3 de enero mientras se muestra la pantalla.
+func audio_historico() -> void:
+	var st := load(AUDIO_3_ENERO) as AudioStream
+	var pl := AudioStreamPlayer.new()
+	add_child(pl)
+	if st != null:
+		Voz.parar()
+		pl.stream = st
+		pl.volume_db = 0.0
+		pl.play()
+	await ask("Madrugada del 3 de enero",
+		"Audio grabado en esa madrugada. Se incluye en el juego para que quede en la memoria.\n\nEscúchalo completo (2 min 17 s). Cuando quieras seguir, toca Continuar.",
+		["Continuar"], "black")
+	pl.stop()
+	pl.queue_free()
+
+
 func ask(title: String, body: String, options: Array, style: String = "normal") -> int:
 	for c in root.get_children():
 		c.queue_free()
