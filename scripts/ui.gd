@@ -109,16 +109,6 @@ func ask(title: String, body: String, options: Array, style: String = "normal") 
 	vb.add_theme_constant_override("separation", 14)
 	panel.add_child(vb)
 
-	if black:
-		# Marca del creador en la pantalla de título
-		var marca := TextureRect.new()
-		marca.texture = load("res://assets/marca_benshalyahu.png")
-		marca.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		marca.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		marca.custom_minimum_size = Vector2(230, 230)
-		marca.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		vb.add_child(marca)
-
 	var tl := Label.new()
 	tl.text = title
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -160,14 +150,6 @@ func ask(title: String, body: String, options: Array, style: String = "normal") 
 		)
 		vb.add_child(b)
 		btns.append(b)
-
-	if black:
-		var cred := Label.new()
-		cred.text = "Un juego de Benshalyahu, el hebreo de Venezuela"
-		cred.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cred.add_theme_font_size_override("font_size", 20)
-		cred.add_theme_color_override("font_color", Color(0.83, 0.69, 0.22))
-		vb.add_child(cred)
 
 	var result: int = await picked
 	Voz.parar()
