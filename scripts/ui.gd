@@ -157,7 +157,85 @@ func ask(title: String, body: String, options: Array, style: String = "normal") 
 	return result
 
 
-## Créditos finales con la marca del creador.
+## Créditos de cine: suben y suben sin acabarse. "Saltar" los cierra.
+const CREDITOS := [
+	["t", "GOLPE, SECUESTRO O TRAICIÓN"],
+	["s", ""],
+	["m", "Obra de ficción inspirada en hechos reales"],
+	["s", ""],
+	["m", "Un juego de"],
+	["img", ""],
+	["g", "BENSHALYAHU"],
+	["m", "el hebreo de Venezuela"],
+	["s", ""],
+	["h", "IDEA, GUION Y DIRECCIÓN"],
+	["n", "Benshalyahu, el hebreo de Venezuela"],
+	["s", ""],
+	["h", "REPARTO"],
+	["n", "Los que mandan"],
+	["n", "Los que obedecen"],
+	["n", "Los que cambian de bando a medianoche"],
+	["n", "Los que dijeron «yo no sabía nada»"],
+	["s", ""],
+	["h", "DECISIONES"],
+	["n", "Todas las que tomaste"],
+	["n", "Y las que dejaste de tomar"],
+	["s", ""],
+	["h", "AGRADECIMIENTOS ESPECIALES"],
+	["n", "A quienes jugaron hasta el final"],
+	["n", "A quienes lo jugaron otra vez para ver qué pasaba"],
+	["n", "A todos los que esperan un país mejor"],
+	["s", ""],
+	["m", "Hecho en Venezuela."],
+	["s", ""],
+	["g", "GRACIAS POR JUGAR"],
+	["s", ""],
+	["m", "Y cuando creas que se acabaron los créditos…"],
+	["m", "empiezan otra vez."],
+	["s", ""],
+	["s", ""],
+]
+
+
+func _bloque_creditos(vb: VBoxContainer, ancho: float) -> void:
+	for l in CREDITOS:
+		var tipo: String = l[0]
+		if tipo == "s":
+			var e := Control.new()
+			e.custom_minimum_size = Vector2(0, 90)
+			vb.add_child(e)
+		elif tipo == "img":
+			var m := TextureRect.new()
+			m.texture = load("res://assets/marca_benshalyahu.png")
+			m.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			m.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			m.custom_minimum_size = Vector2(ancho, 260)
+			vb.add_child(m)
+		else:
+			var t := Label.new()
+			t.text = str(l[1])
+			t.custom_minimum_size = Vector2(ancho, 0)
+			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			match tipo:
+				"t":
+					t.add_theme_font_size_override("font_size", 46)
+					t.add_theme_color_override("font_color", Color(0.83, 0.69, 0.22))
+				"g":
+					t.add_theme_font_size_override("font_size", 52)
+					t.add_theme_color_override("font_color", Color(1, 1, 1))
+				"h":
+					t.add_theme_font_size_override("font_size", 24)
+					t.add_theme_color_override("font_color", Color(0.83, 0.69, 0.22))
+				"m":
+					t.add_theme_font_size_override("font_size", 28)
+					t.add_theme_color_override("font_color", Color(0.8, 0.78, 0.7))
+				_:
+					t.add_theme_font_size_override("font_size", 32)
+					t.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
+			vb.add_child(t)
+
+
 func creditos() -> void:
 	for c in root.get_children():
 		c.queue_free()
@@ -166,39 +244,36 @@ func creditos() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0, 0, 0, 1.0)
 	root.add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 18)
-	vb.custom_minimum_size = Vector2(900, 0)
-	center.add_child(vb)
-	var t1 := Label.new()
-	t1.text = "GOLPE, SECUESTRO O TRAICIÓN"
-	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t1.add_theme_font_size_override("font_size", 44)
-	t1.add_theme_color_override("font_color", Color(1.0, 0.75, 0.2))
-	vb.add_child(t1)
-	var marca := TextureRect.new()
-	marca.texture = load("res://assets/marca_benshalyahu.png")
-	marca.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	marca.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	marca.custom_minimum_size = Vector2(300, 300)
-	marca.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vb.add_child(marca)
-	var t2 := Label.new()
-	t2.text = "Un juego de Benshalyahu,\nel hebreo de Venezuela\n\nGracias por jugar."
-	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t2.add_theme_font_size_override("font_size", 30)
-	t2.add_theme_color_override("font_color", Color(0.92, 0.92, 0.94))
-	vb.add_child(t2)
+	var clip := Control.new()
+	clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	clip.clip_contents = true
+	root.add_child(clip)
+	var ancho: float = root.get_viewport_rect().size.x * 0.8
+	var rollo := VBoxContainer.new()
+	rollo.position = Vector2((root.get_viewport_rect().size.x - ancho) * 0.5, 0)
+	rollo.custom_minimum_size = Vector2(ancho, 0)
+	rollo.add_theme_constant_override("separation", 14)
+	clip.add_child(rollo)
+	# Dos copias seguidas: al acabar la primera, la segunda ocupa su lugar y el ciclo recomienza sin corte.
+	for _i in 2:
+		var esp := Control.new()
+		esp.custom_minimum_size = Vector2(0, root.get_viewport_rect().size.y)
+		rollo.add_child(esp)
+		_bloque_creditos(rollo, ancho)
 	var b := Button.new()
-	b.text = "Volver al inicio"
-	b.custom_minimum_size = Vector2(0, 70)
-	b.add_theme_font_size_override("font_size", 26)
+	b.text = "Saltar ✕"
+	b.add_theme_font_size_override("font_size", 24)
+	b.custom_minimum_size = Vector2(170, 64)
+	b.position = Vector2(root.get_viewport_rect().size.x - 190, 20)
 	b.pressed.connect(func(): picked.emit(0))
-	vb.add_child(b)
+	root.add_child(b)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var alto: float = rollo.size.y * 0.5
+	var tw := create_tween().set_loops()
+	tw.tween_property(rollo, "position:y", -alto, maxf(40.0, alto / 55.0)).from(0.0)
 	await picked
+	tw.kill()
 	root.visible = false
 
 
