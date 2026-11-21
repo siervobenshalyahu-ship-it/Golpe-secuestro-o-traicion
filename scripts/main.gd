@@ -458,4 +458,5 @@ func _show_ending() -> void:
 	var prot: Dictionary = prots[GameState.protagonist]
 	var body: String = "%s\n\n%s\n\nInfiltrados descubiertos: %d · Inocentes acusados: %d · Civiles salvados: %d" % [
 		e["text"], prot["epilogue"], int(s.get("caught", 0)), int(s.get("wrongly", 0)), int(s.get("civ", 0))]
-	await ui.ask("FINAL · " + str(e["title"]), body, ["Jugar de nuevo"], "black")
+	await ui.ask("FINAL · " + str(e["title"]), body, ["Ver los créditos"], "black")
+	await ui.creditos()

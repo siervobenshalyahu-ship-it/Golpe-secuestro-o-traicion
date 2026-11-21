@@ -157,6 +157,51 @@ func ask(title: String, body: String, options: Array, style: String = "normal") 
 	return result
 
 
+## Créditos finales con la marca del creador.
+func creditos() -> void:
+	for c in root.get_children():
+		c.queue_free()
+	root.visible = true
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0, 0, 0, 1.0)
+	root.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 18)
+	vb.custom_minimum_size = Vector2(900, 0)
+	center.add_child(vb)
+	var t1 := Label.new()
+	t1.text = "GOLPE, SECUESTRO O TRAICIÓN"
+	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t1.add_theme_font_size_override("font_size", 44)
+	t1.add_theme_color_override("font_color", Color(1.0, 0.75, 0.2))
+	vb.add_child(t1)
+	var marca := TextureRect.new()
+	marca.texture = load("res://assets/marca_benshalyahu.png")
+	marca.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	marca.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	marca.custom_minimum_size = Vector2(300, 300)
+	marca.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(marca)
+	var t2 := Label.new()
+	t2.text = "Un juego de Benshalyahu,\nel hebreo de Venezuela\n\nGracias por jugar."
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t2.add_theme_font_size_override("font_size", 30)
+	t2.add_theme_color_override("font_color", Color(0.92, 0.92, 0.94))
+	vb.add_child(t2)
+	var b := Button.new()
+	b.text = "Volver al inicio"
+	b.custom_minimum_size = Vector2(0, 70)
+	b.add_theme_font_size_override("font_size", 26)
+	b.pressed.connect(func(): picked.emit(0))
+	vb.add_child(b)
+	await picked
+	root.visible = false
+
+
 # ------------------------------------------------------------------ minijuegos
 func _panel_minijuego(titulo: String, texto: String) -> VBoxContainer:
 	for c in root.get_children():
