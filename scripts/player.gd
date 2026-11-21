@@ -8,6 +8,8 @@ signal died
 signal estado(armor: float, ammo: float, misiles: int)
 
 const GRAVITY := 22.0
+const SALTO := 8.4          # impulso del salto (≈1,6 m de altura)
+const ALCANCE_TREPAR := 2.6  # altura máxima de un borde al que se puede trepar
 const MAX_VIDA := 100.0
 const MAX_CHALECO := 100.0
 const MAX_BALAS := 100.0
@@ -50,6 +52,16 @@ var pierna_i: Node3D
 var humano: Node3D
 var t_disparo := 0.0
 var pierna_d: Node3D
+
+# Parkour
+var coyote := 0.0
+var salto_buf := 0.0
+var trepando := false
+var t_accion := 0.0
+var enfriar_trepar := 0.0
+var en_aire := false
+var vel_caida := 0.0
+var corriendo := false
 
 
 func setup(p: Dictionary) -> void:
@@ -259,14 +271,43 @@ func _physics_process(delta: float) -> void:
 	cam_rig.rotation.y = yaw
 	pitch_node.rotation.x = pitch
 
+	t_accion = maxf(t_accion - delta, 0.0)
+	enfriar_trepar = maxf(enfriar_trepar - delta, 0.0)
+	if trepando:
+		return  # subiendo un borde: el movimiento lo lleva la animación de trepar
 	var dir: Vector3 = Vector3(mv.x, 0.0, mv.y).rotated(Vector3.UP, yaw)
-	var spd: float = speed * (0.5 if crouching else 1.0)
+	corriendo = mv.length() > 0.92 and not crouching and not firing
+	var spd: float = speed * (0.5 if crouching else (1.3 if corriendo else 1.0))
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	if is_on_floor():
+		if en_aire and vel_caida < -13.0:
+			t_accion = 0.5
+			Modelos.anim(humano, "Roll", 0.05)  # aterrizaje con voltereta
+		en_aire = false
+		vel_caida = 0.0
 		velocity.y = 0.0
+		coyote = 0.12
 	else:
+		coyote -= delta
+		en_aire = true
 		velocity.y -= GRAVITY * delta
+		vel_caida = velocity.y
+	salto_buf = maxf(salto_buf - delta, 0.0)
+	if salto_buf > 0.0 and not crouching:
+		if _intentar_trepar(dir):
+			salto_buf = 0.0
+			return
+		elif coyote > 0.0:
+			velocity.y = SALTO
+			coyote = 0.0
+			salto_buf = 0.0
+			t_accion = 0.25
+			Modelos.anim(humano, "Jump_Start", 0.05)
+	elif not is_on_floor() and velocity.y < 4.0 and mv.length() > 0.3 and enfriar_trepar <= 0.0:
+		# En el aire, contra un borde alcanzable: se agarra y sube solo (como en los juegos de parkour)
+		if _intentar_trepar(dir):
+			return
 	move_and_slide()
 
 	var face_yaw: float = yaw
@@ -277,8 +318,12 @@ func _physics_process(delta: float) -> void:
 	t_disparo = maxf(t_disparo - delta, 0.0)
 	if humano != null:
 		if alive:
-			if dir.length() > 0.1:
-				Modelos.anim(humano, "Jog_Fwd", 0.2)
+			if t_accion > 0.0:
+				pass
+			elif not is_on_floor():
+				Modelos.anim(humano, "Jump", 0.1)
+			elif dir.length() > 0.1:
+				Modelos.anim(humano, "Sprint" if corriendo else "Jog_Fwd", 0.2)
 			elif t_disparo > 0.0:
 				Modelos.anim(humano, "Pistol_Shoot", 0.05)
 			else:
@@ -295,6 +340,68 @@ func _physics_process(delta: float) -> void:
 
 	if crouching and regen > 0.0 and hp < max_hp:
 		heal(regen * delta)
+
+
+## Pide un salto (botón SALTAR). Si hay un borde delante, trepa en vez de saltar.
+func pedir_salto() -> void:
+	if controls_enabled and alive:
+		salto_buf = 0.18
+
+
+func _rayo(desde: Vector3, hasta: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(desde, hasta, 1)
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+
+## Busca un borde delante (muro bajo, valla, caja, azotea) y, si se puede, sube a él.
+func _intentar_trepar(dir: Vector3) -> bool:
+	if trepando or not alive:
+		return false
+	var d: Vector3 = dir
+	if d.length() < 0.1:
+		d = Vector3(0, 0, -1).rotated(Vector3.UP, body_root.rotation.y)
+	d = d.normalized()
+	var p: Vector3 = global_position
+	var r1: Dictionary = _rayo(p + Vector3(0, 0.45, 0), p + Vector3(0, 0.45, 0) + d * 1.0)
+	var r2: Dictionary = _rayo(p + Vector3(0, 1.3, 0), p + Vector3(0, 1.3, 0) + d * 1.0)
+	var muro: Dictionary = r1 if not r1.is_empty() else r2
+	if muro.is_empty():
+		return false
+	var punto: Vector3 = muro["position"] + d * 0.4
+	var arriba: Dictionary = _rayo(Vector3(punto.x, p.y + 2.9, punto.z), Vector3(punto.x, p.y + 0.2, punto.z))
+	if arriba.is_empty():
+		return false
+	var cima: float = (arriba["position"] as Vector3).y
+	var h: float = cima - p.y
+	if h < 0.5 or h > ALCANCE_TREPAR:
+		return false
+	if (arriba["normal"] as Vector3).y < 0.7:
+		return false
+	var libre: Dictionary = _rayo(Vector3(punto.x, cima + 0.15, punto.z), Vector3(punto.x, cima + 1.8, punto.z))
+	if not libre.is_empty():
+		return false
+	_trepar(Vector3(punto.x, cima + 0.04, punto.z), h, d)
+	return true
+
+
+func _trepar(destino: Vector3, h: float, d: Vector3) -> void:
+	trepando = true
+	velocity = Vector3.ZERO
+	body_root.rotation.y = atan2(-d.x, -d.z)
+	var salta: bool = h > 1.2
+	t_accion = 0.9
+	Modelos.anim(humano, "Jump_Start" if salta else "Roll", 0.05)
+	var sube: Vector3 = Vector3(global_position.x, destino.y, global_position.z)
+	var tw := create_tween()
+	tw.tween_property(self, "global_position", sube, 0.18 + h * 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "global_position", destino, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.finished.connect(func():
+		trepando = false
+		velocity = Vector3.ZERO
+		t_accion = 0.0
+		enfriar_trepar = 0.5
+	)
 
 
 ## Linterna para las misiones nocturnas.

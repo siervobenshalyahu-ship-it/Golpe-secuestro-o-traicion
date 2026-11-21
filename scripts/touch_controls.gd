@@ -20,6 +20,9 @@ var fire_center := Vector2(1090, 550)
 var fire_radius := 95.0
 var cover_center := Vector2(900, 620)
 var cover_radius := 62.0
+var jump_center := Vector2(1100, 400)
+var jump_radius := 54.0
+var jump_btn: Panel
 
 var root: Control
 var base: Panel
@@ -47,6 +50,8 @@ func _ready() -> void:
 	knob = _circle(knob_radius, Color(1, 1, 1, 0.30), "")
 	fire_btn = _circle(fire_radius, Color(0.9, 0.2, 0.15, 0.38), "FUEGO")
 	cover_btn = _circle(cover_radius, Color(0.2, 0.5, 0.9, 0.32), "COBERTURA")
+	jump_btn = _circle(jump_radius, Color(0.3, 0.9, 0.4, 0.36), "SALTAR")
+	(jump_btn.get_child(0) as Label).add_theme_font_size_override("font_size", 18)
 	emp_btn = _circle(emp_radius, Color(0.2, 0.8, 1.0, 0.32), "EMP")
 	emp_label = emp_btn.get_child(0) as Label
 	misil_btn = _circle(misil_radius, Color(1.0, 0.55, 0.15, 0.36), "MISIL")
@@ -96,6 +101,8 @@ func _layout() -> void:
 	cover_btn.position = cover_center - Vector2(cover_radius, cover_radius)
 	emp_center = Vector2(sz.x - 370.0, sz.y - 260.0)
 	emp_btn.position = emp_center - Vector2(emp_radius, emp_radius)
+	jump_center = Vector2(sz.x - 62.0, sz.y - 300.0)
+	jump_btn.position = jump_center - Vector2(jump_radius, jump_radius)
 	misil_center = Vector2(sz.x - 190.0, sz.y - 360.0)
 	misil_btn.position = misil_center - Vector2(misil_radius, misil_radius)
 
@@ -132,12 +139,16 @@ func _update_stick(pos: Vector2) -> void:
 func _input(event: InputEvent) -> void:
 	if not active or player == null or not is_instance_valid(player):
 		return
-	if event is InputEventScreenTouch:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+		player.pedir_salto()
+	elif event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event
 		var pos: Vector2 = st.position
 		if st.pressed:
 			if fire_touch == -1 and pos.distance_to(fire_center) <= fire_radius * 1.2:
 				fire_touch = st.index
+			elif pos.distance_to(jump_center) <= jump_radius * 1.25:
+				player.pedir_salto()
 			elif pos.distance_to(misil_center) <= misil_radius * 1.25:
 				player.usar_misil()
 			elif pos.distance_to(emp_center) <= emp_radius * 1.25:
