@@ -80,6 +80,7 @@ jobs:
           ls -la build
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: golpe-apk
           path: build/golpe.apk
