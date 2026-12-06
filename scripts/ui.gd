@@ -151,6 +151,22 @@ func ask(title: String, body: String, options: Array, style: String = "normal") 
 		vb.add_child(b)
 		btns.append(b)
 
+	if black:
+		# Sello del creador en la pantalla de inicio
+		var sello := TextureRect.new()
+		sello.texture = load("res://assets/marca_benshalyahu.png")
+		sello.custom_minimum_size = Vector2(96, 96)
+		sello.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sello.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sello.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		vb.add_child(sello)
+		var firma := Label.new()
+		firma.text = "BENSHALYAHU · El hebreo de Venezuela"
+		firma.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		firma.add_theme_font_size_override("font_size", 22)
+		firma.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+		vb.add_child(firma)
+
 	var result: int = await picked
 	Voz.parar()
 	root.visible = false
