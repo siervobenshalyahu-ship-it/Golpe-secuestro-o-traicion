@@ -45,7 +45,9 @@ jobs:
           cat ~/.config/godot/editor_settings-4.3.tres
 
       - name: Importar el proyecto
-        run: godot --headless --verbose --import || true
+        run: |
+          printf 'extends RefCounted\nconst N := ${{ github.run_number }}\n' > scripts/build_num.gd
+          godot --headless --verbose --import || true
 
       - name: Diagnóstico de personajes
         run: godot --headless --script res://tools/diagnostico.gd 2>&1 | grep -i "DIAG\|ERROR" | head -40 || true
@@ -93,7 +95,7 @@ jobs:
           token: ${{ secrets.CHAMOS_RELEASE_TOKEN }}
           tag_name: golpe-ultimo
           name: Golpe, secuestro o traición (última versión)
-          body: APK del juego. Se descarga desde la página de Chamos.
+          body: APK del juego. Se descarga desde la página de Chamos. build ${{ github.run_number }}
           prerelease: true
           files: build/golpe.apk
 

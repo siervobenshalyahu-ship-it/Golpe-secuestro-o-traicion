@@ -13,6 +13,7 @@ config/icon="res://assets/icono_golpe.png"
 [autoload]
 
 GameState="*res://scripts/game_state.gd"
+Actualizador="*res://scripts/actualizador.gd"
 
 [display]
 
