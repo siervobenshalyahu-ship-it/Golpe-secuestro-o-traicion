@@ -1,0 +1,65 @@
+name: Compilar versión web (iPhone)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    env:
+      CHAMOS_RELEASE_TOKEN: ${{ secrets.CHAMOS_RELEASE_TOKEN }}
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Importar el proyecto
+        run: |
+          mkdir -p build/web
+          printf 'extends RefCounted\nconst N := ${{ github.run_number }}\n' > scripts/build_num.gd
+          godot --headless --verbose --import || true
+
+      - name: Exportar para la web
+        run: |
+          godot --headless --verbose --export-release "Web" build/web/index.html
+          ls -la build/web
+          test -f build/web/index.html
+
+      - name: Empaquetar
+        run: |
+          cd build/web
+          zip -r ../Golpe-iPhone-web.zip .
+
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: golpe-web
+          path: build/Golpe-iPhone-web.zip
+
+      - name: Subir el zip a la página de Chamos
+        if: env.CHAMOS_RELEASE_TOKEN != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: siervobenshalyahu-ship-it/Chamos
+          token: ${{ secrets.CHAMOS_RELEASE_TOKEN }}
+          tag_name: iphone-web
+          name: Versiones web para iPhone
+          body: Archivos de las versiones web instalables en iPhone. build ${{ github.run_number }}
+          prerelease: true
+          files: build/Golpe-iPhone-web.zip
+
+      - name: Publicar el juego en la página (carpeta golpe/)
+        if: env.CHAMOS_RELEASE_TOKEN != ''
+        run: |
+          git clone --depth 1 "https://x-access-token:${CHAMOS_RELEASE_TOKEN}@github.com/siervobenshalyahu-ship-it/Chamos-apk-web.git" pagina
+          rm -rf pagina/golpe && mkdir -p pagina/golpe
+          cp -r build/web/. pagina/golpe/
+          cd pagina
+          git config user.name "siervobenshalyahu-ship-it"
+          git config user.email "siervobenshalyahu-ship-it@users.noreply.github.com"
+          git add -A golpe
+          git diff --cached --quiet || git commit -m "Golpe, secuestro o traición: versión web para iPhone (build ${{ github.run_number }})"
+          git push origin HEAD:main
