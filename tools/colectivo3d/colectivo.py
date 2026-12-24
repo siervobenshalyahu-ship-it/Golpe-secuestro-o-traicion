@@ -157,23 +157,24 @@ def construir(E, nombre, arm):
     # ---- insignias blancas en el pecho
     p.hueso('spine_03')
     for sg in (-1, 1):
-        c0 = s3 + fwd * pec * 1.2 + lat * sg * pec * .55 + Vector((0, 0, .02))
+        c0 = s3 + fwd * pec * 1.1 + lat * sg * pec * .55 + Vector((0, 0, .02))
         p.cajao(c0, eje(), (.05, .012, .014), 'f4f0e8')
         p.cajao(c0 + Vector((0, 0, -.03)) + lat * sg * .012, eje(), (.014, .012, .06), 'f4f0e8')
     # ---- correa cruzada y ametralladora al costado
     p.hueso('spine_02')
     a0 = nk - lat * pec * .5 + fwd * pec * .55 + Vector((0, 0, .02))
-    a1 = pel + lat * hip * 1.0 + fwd * hip * 1.0 + Vector((0, 0, .06))
+    a1 = pel + lat * hip * 1.0 + fwd * hip * 1.3 + Vector((0, 0, .06))
     mid = (a0 + a1) / 2 + fwd * .03
     p.tubo([a0, mid, a1], [(.022, .035)] * 3, oliva, 4, .01)
     p.cajao(mid + fwd * .01, eje(), (.04, .025, .05), 'a8a8ae')
-    g0 = a1 + fwd * .02
+    g0 = pel + lat * hip * .95 + fwd * hip * 1.4 + Vector((0, 0, .06))
     p.hueso('pelvis')
-    p.cajao(g0 + fwd * .1, (lat, fwd, Z), (.05, .36, .07), '2e2e33', 1.0)                  # cuerpo del arma
-    p.cajao(g0 + fwd * .3, (lat, fwd, Z), (.025, .16, .025), '1c1c20', 1.0)                # cañón
-    p.cajao(g0 + fwd * .04 + Vector((0, 0, -.1)), (lat, fwd, Z), (.04, .05, .14), '1c1c20', .8)   # empuñadura
-    p.cajao(g0 + fwd * .13 + Vector((0, 0, -.12)), (lat, fwd, Z), (.035, .05, .17), '26262a', 1.0) # cargador
-    p.cajao(g0 - fwd * .12 + Vector((0, 0, .02)), (lat, fwd, Z), (.025, .12, .04), '1c1c20', 1.0)  # culata
+    ex3 = (lat, fwd, Z)
+    p.cajao(g0 - lat * .1, ex3, (.34, .055, .075), '2e2e33', .95)                           # cuerpo del arma, cruzado sobre la cintura
+    p.cajao(g0 - lat * .3, ex3, (.16, .026, .026), '1c1c20', 1.0)                           # cañón hacia la derecha del personaje
+    p.cajao(g0 + lat * .0 + Vector((0, 0, -.1)), ex3, (.04, .04, .14), '1c1c20', .85)       # empuñadura
+    p.cajao(g0 - lat * .1 + Vector((0, 0, -.12)), ex3, (.05, .04, .17), '26262a', 1.0)      # cargador
+    p.cajao(g0 + lat * .17, ex3, (.14, .026, .04), '1c1c20', 1.0)                           # culata
     p.cerrar()
     return p
 
@@ -227,7 +228,7 @@ def guardar(nombre, E):
     sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.use_denoising = False
     sc.render.resolution_x, sc.render.resolution_y = 560, 760
     sc.render.filepath = f'{vis}/{nombre}.png'; bpy.ops.render.render(write_still=True)
-    for suf, loc in (('lado', (-3.6, -2.0, 1.3)), ('espalda', (0, 4.2, 1.1))):
+    for suf, loc in (('lado', (-4.2, 0.0, 1.1)), ('espalda', (0, 4.2, 1.1))):
         cam.location = Vector(loc); cam.rotation_euler = (Vector((0, 0, .95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = f'{vis}/{nombre}_{suf}.png'; bpy.ops.render.render(write_still=True)
 
