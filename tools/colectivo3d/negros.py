@@ -99,7 +99,8 @@ def construir_negro(E, nombre, arm):
     p.esfera(cen + Vector((0, 0, hl * .04)), hl * .5, sk, (.86, .94, 1.0), .018, 2)                                              # craneo
     elip(p, cen + fwd * hl * .1 + Vector((0, 0, -hl * .3)), lat, hl * .34, hl * .36, hl * .3, sk[1], ref=fwd, sub=1, jit=.015)   # mandibula
     elip(p, cen + fwd * hl * .3 + Vector((0, 0, -hl * .42)), lat, hl * .17, hl * .17, hl * .13, sk[2], ref=fwd, sub=1, jit=.01)
-    p.tubo([cen + fwd * hl * .4 + Vector((0, 0, hl * .1)), cen + fwd * hl * .6 + Vector((0, 0, -hl * .12))], [(hl * .05, hl * .05), (hl * .085, hl * .08)], ['d0a283', 'c99a7c'], 4, .0)   # nariz
+    if not pasa:
+        p.tubo([cen + fwd * hl * .4 + Vector((0, 0, hl * .1)), cen + fwd * hl * .6 + Vector((0, 0, -hl * .12))], [(hl * .05, hl * .05), (hl * .085, hl * .08)], ['d0a283', 'c99a7c'], 4, .0)   # nariz
     for sg in (-1, 1):
         p.esfera(cen + lat * sg * hl * .43 + Vector((0, 0, -hl * .02)), hl * .1, sk[1], (.5, 1, 1.2), .05, 1)                  # orejas
     if capucha or merc:
@@ -113,25 +114,29 @@ def construir_negro(E, nombre, arm):
             p.cajao(cen + fwd * hl * .38 + lat * sg * hl * .2 + Vector((0, 0, hl * .27)), ex3, (hl * .22, .012, hl * .03), '3a261c')
         p.cajao(cen + fwd * hl * .44 + Vector((0, 0, hl * .09)), ex3, (hl * .1, .012, hl * .035), '1c1c20')
         p.hueso('neck_01')
-        p.esfera(cen + Vector((0, 0, hl * .05)) - fwd * hl * .2, hl * .66, top, (1.0, 1.06, 1.12), .03, 1)                       # capucha
-        p.tubo([nk + Vector((0, 0, .04)) - fwd * .02, nk + Vector((0, 0, .1)) + fwd * pec * .6, nk + Vector((0, 0, .1)) - fwd * .02], [(.11, .12), (.1, .11), (.11, .12)], top, 4, .0)
+        p.esfera(cen + Vector((0, 0, hl * .1)) - fwd * hl * .3, hl * .64, top, (1.0, 1.0, 1.08), .03, 1)                          # capucha (casquete)
+        arco = [cen + fwd * hl * .1 + lat * math.cos(math.radians(a_)) * hl * .6 + Vector((0, 0, math.sin(math.radians(a_)) * hl * .62 + hl * .02)) for a_ in range(-30, 211, 30)]
+        p.tubo(arco, [(hl * .07, hl * .07)] * len(arco), top, 6, .01)                                                              # borde de la capucha alrededor de la cara
+        p.tubo([nk + Vector((0, 0, -.03)), nk + Vector((0, 0, .06)) - fwd * hl * .15], [(.13, .14), (.12, .13)], top, 10, .006)   # cuello de la capucha
         for sg in (-1, 1):
             p.tubo([nk + Vector((0, 0, .04)) + lat * sg * .05 + fwd * pec * 1.0, s2 + fwd * cin * 1.15 + lat * sg * .05 + Vector((0, 0, .02))], [(.009, .009)] * 2, 'b9b9c4', 4, .0)   # cordones
     elif pasa:
         # pasamontañas: cubre todo salvo una rendija con los ojos
         p.esfera(cen + Vector((0, 0, hl * .04)), hl * .545, top, (.9, .98, 1.04), .02, 2)
-        p.cajao(cen + fwd * hl * .44 + Vector((0, 0, hl * .1)), ex3, (hl * .5, .014, hl * .1), sk[0])
+        elip(p, cen + fwd * hl * .1 + Vector((0, 0, -hl * .3)), lat, hl * .37, hl * .39, hl * .33, top, ref=fwd, sub=1, jit=.012)
+        elip(p, cen + fwd * hl * .3 + Vector((0, 0, -hl * .42)), lat, hl * .18, hl * .18, hl * .14, top, ref=fwd, sub=1, jit=.01)
+        p.cajao(cen + fwd * hl * .46 + Vector((0, 0, hl * .1)), ex3, (hl * .5, .014, hl * .1), sk[0])
         for sg in (-1, 1):
             p.cajao(cen + fwd * hl * .452 + lat * sg * hl * .12 + Vector((0, 0, hl * .1)), ex3, (hl * .1, .012, hl * .045), '1b1512')
             p.cajao(cen + fwd * hl * .452 + lat * sg * hl * .12 + Vector((0, 0, hl * .16)), ex3, (hl * .14, .012, hl * .025), '2b1d14')
-        p.cajao(cen + fwd * hl * .46 + Vector((0, 0, -hl * .1)), ex3, (hl * .2, hl * .1, hl * .28), top, .6)            # nariz tapado
+        p.cajao(cen + fwd * hl * .5 + Vector((0, 0, -hl * .06)), ex3, (hl * .16, hl * .1, hl * .26), top, .5)            # nariz tapado
     elif merc:
         # casco, lentes envolventes y mascara facial
         p.esfera(cen + Vector((0, 0, hl * .2)), hl * .6, E['casco'], (1.0, 1.04, .9), .03, 1)
         p.tubo([cen + Vector((0, 0, hl * .12)), cen + Vector((0, 0, hl * .16))], [(hl * .6, hl * .62), (hl * .62, hl * .64)], E['casco2'], 12, .004)
         p.tubo([cen + fwd * hl * .38 + Vector((0, 0, hl * .06)), cen + fwd * hl * .5 + Vector((0, 0, hl * .06))], [(hl * .5, hl * .16), (hl * .49, hl * .15)], '1c1c20', 10, .0)
         p.tubo([cen + fwd * hl * .5 + Vector((0, 0, hl * .06)), cen + fwd * hl * .515 + Vector((0, 0, hl * .06))], [(hl * .44, hl * .125), (hl * .44, hl * .125)], '3b3b44', 10, .0)
-        elip(p, cen + fwd * hl * .3 + Vector((0, 0, -hl * .26)), lat, hl * .34, hl * .26, hl * .26, E['mascara'], ref=fwd, sub=1, jit=.02)   # mascara facial
+        elip(p, cen + fwd * hl * .3 + Vector((0, 0, -hl * .3)), lat, hl * .34, hl * .26, hl * .22, E['mascara'], ref=fwd, sub=1, jit=.02)   # mascara facial
     p.cerrar()
     return p
 
