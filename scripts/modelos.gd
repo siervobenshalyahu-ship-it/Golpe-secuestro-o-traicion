@@ -7,6 +7,7 @@ static var _biblio: AnimationLibrary
 static var _biblio_ruta := ""
 
 const MANIQUI := "res://assets/personajes/mannequin.glb"
+const COLECTIVO := "res://assets/personajes/colectivo_rig.glb"
 
 
 static func cargar(ruta: String) -> Node3D:
@@ -232,6 +233,15 @@ static func _peinar(skel: Skeleton3D, rol: String, mujer: bool, con_gorra: bool)
 		h.free()
 
 
+## El colectivo ya trae boina, chaqueta, chaleco y ametralladora al pecho: solo falta el fusil en la mano derecha.
+static func _arma_colectivo(skel: Skeleton3D) -> void:
+	var ih2: int = skel.find_bone("hand_r")
+	if ih2 >= 0:
+		var mano: Vector3 = skel.get_bone_global_rest(ih2).origin
+		var b := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+		_adjuntar(skel, "hand_r", _fusil(), Transform3D(b, mano + Vector3(-0.05, -0.02, 0.0)))
+
+
 ## Maniquí humano animado, mirando hacia -Z. Roles:
 ## Miliciano (uniforme caqui, gorra, franela roja), Militar y Soldado del ejército (camuflado verde,
 ## boina roja, pañuelo rojo), Colectivo (franela roja, pasamontañas y chaleco negro),
@@ -240,7 +250,15 @@ static func _peinar(skel: Skeleton3D, rol: String, mujer: bool, con_gorra: bool)
 static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool = false, permite_mujer: bool = false) -> Node3D:
 	# Personaje de Quaternius (cara, ojos y peinados); si no esta, se usa el maniqui liso.
 	var mujer: bool = permite_mujer and randi() % 10 < 3
-	var esc: Node3D = cargar(PERSONAJES + ("Superhero_Female_FullBody.gltf" if mujer else "Superhero_Male_FullBody.gltf"))
+	# El colectivo tiene su propio modelo (boina roja, chaqueta roja, camuflado), atado al mismo esqueleto
+	var completo: bool = rol == "Colectivo" and ResourceLoader.exists(COLECTIVO)
+	var esc: Node3D = null
+	if completo:
+		mujer = false
+		esc = cargar(COLECTIVO)
+		completo = esc != null
+	if esc == null:
+		esc = cargar(PERSONAJES + ("Superhero_Female_FullBody.gltf" if mujer else "Superhero_Male_FullBody.gltf"))
 	var nuevo: bool = esc != null
 	if esc == null:
 		mujer = false
@@ -285,7 +303,12 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		var piel := "Piel_%s_%s.png" % ["Mujer" if mujer else "Hombre", "Clara" if randi() % 2 == 0 else "Oscura"]
 		if ResourceLoader.exists(PERSONAJES + piel):
 			textura = load(PERSONAJES + piel) as Texture2D
-	var ropa: ShaderMaterial = Sombreadores.ropa(camisa, pantalon, Color(0.72, 0.52, 0.4), ejercito, manga, caqui or ejercito, textura)
+	var ropa: Material = Sombreadores.ropa(camisa, pantalon, Color(0.72, 0.52, 0.4), ejercito, manga, caqui or ejercito, textura)
+	if completo:
+		var mc := StandardMaterial3D.new()
+		mc.vertex_color_use_as_albedo = true
+		mc.roughness = 0.9
+		ropa = mc
 	for mi in esc.find_children("*", "MeshInstance3D", true, false):
 		var nm: String = str(mi.name)
 		if nuevo and (nm.begins_with("Eyes") or nm.begins_with("Eyebrows")):
@@ -301,6 +324,9 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		raiz.set_meta("anim", ap)
 		ap.tree_entered.connect(func(): _al_entrar(raiz, ap))
 
+	if completo:
+		_arma_colectivo(skel)
+		return raiz
 	var cabeza: Vector3 = Vector3.ZERO
 	var ih: int = skel.find_bone("Head")
 	if ih >= 0:
