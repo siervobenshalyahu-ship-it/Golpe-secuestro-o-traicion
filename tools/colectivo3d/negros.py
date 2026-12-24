@@ -52,12 +52,7 @@ def construir_negro(E, nombre, arm):
             p.tubo([la + (ha - la) * .84, ha - (ha - la) * .02], [(.047, .047), (.045, .045)], sk, 7, .006)
             p.tubo([ha - (ha - la) * .12, ha + (ha - la) * .06], [(.058, .058), (.057, .057)], E['correa'], 8, .006)
         p.hueso('hand_' + l)
-        dh = (T('hand_' + l) - ha).normalized(); largo = (T('hand_' + l) - ha).length
-        elip(p, ha + dh * largo * .45, dh, largo * .75, .05, .028, glv, jit=.03)
-        for k, dy in enumerate((.03, .0, -.03)):
-            q0 = ha + dh * largo * .8 + fwd * dy
-            p.tubo([q0, q0 + dh * largo * .55 + Vector((0, 0, -.01 * k))], [(.015, .013), (.011, .009)], glv, 5, .01)
-        p.tubo([ha + dh * largo * .25 + fwd * .03 - Vector((0, 0, .015)), ha + dh * largo * .7 + fwd * .075 - Vector((0, 0, .02))], [(.017, .015), (.012, .01)], glv, 5, .01)
+        mano(p, ha, T('hand_' + l) - ha, (T('hand_' + l) - ha).length, fwd, glv)
         if merc:
             elip(p, ua + Vector((0, 0, .075)), lat * sg, .075, .06, .015, E['correa'])                                                   # hombrera
     # ---- piernas rectas y botas
@@ -97,14 +92,10 @@ def construir_negro(E, nombre, arm):
     hd = H('Head'); hl = .3; cen = hd + Vector((0, 0, .085)); CEN = cen
     p.hueso('Head')
     p.esfera(cen + Vector((0, 0, hl * .04)), hl * .5, sk, (.86, .94, 1.0), .018, 2)                                              # craneo
-    elip(p, cen + fwd * hl * .1 + Vector((0, 0, -hl * .3)), lat, hl * .34, hl * .36, hl * .3, sk[1], ref=fwd, sub=1, jit=.015)   # mandibula
-    elip(p, cen + fwd * hl * .3 + Vector((0, 0, -hl * .42)), lat, hl * .17, hl * .17, hl * .13, sk[2], ref=fwd, sub=1, jit=.01)
-    if not pasa:
-        p.tubo([cen + fwd * hl * .4 + Vector((0, 0, hl * .1)), cen + fwd * hl * .6 + Vector((0, 0, -hl * .12))], [(hl * .05, hl * .05), (hl * .085, hl * .08)], ['d0a283', 'c99a7c'], 4, .0)   # nariz
-    for sg in (-1, 1):
-        p.esfera(cen + lat * sg * hl * .43 + Vector((0, 0, -hl * .02)), hl * .1, sk[1], (.5, 1, 1.2), .05, 1)                  # orejas
-    if capucha or merc:
-        p.tubo([cen + fwd * hl * .47 + lat * -hl * .12 + Vector((0, 0, -hl * .13)), cen + fwd * hl * .47 + lat * hl * .12 + Vector((0, 0, -hl * .13))], [(hl * .03, hl * .03)] * 2, 'b5786a', 4, .0)   # labios
+    if pasa:
+        pass
+    else:
+        cara(p, cen, hl, fwd, lat, sk, ojos=False, boca=capucha, nariz=True)
     if capucha:
         # lentes oscuros, cejas y capucha con cordones
         for sg in (-1, 1):
@@ -127,8 +118,10 @@ def construir_negro(E, nombre, arm):
         elip(p, cen + fwd * hl * .3 + Vector((0, 0, -hl * .42)), lat, hl * .18, hl * .18, hl * .14, top, ref=fwd, sub=1, jit=.01)
         p.cajao(cen + fwd * hl * .46 + Vector((0, 0, hl * .1)), ex3, (hl * .5, .014, hl * .1), sk[0])
         for sg in (-1, 1):
-            p.cajao(cen + fwd * hl * .452 + lat * sg * hl * .12 + Vector((0, 0, hl * .1)), ex3, (hl * .1, .012, hl * .045), '1b1512')
-            p.cajao(cen + fwd * hl * .452 + lat * sg * hl * .12 + Vector((0, 0, hl * .16)), ex3, (hl * .14, .012, hl * .025), '2b1d14')
+            c1 = cen + fwd * hl * .47 + lat * sg * hl * .13 + Vector((0, 0, hl * .1))
+            elip(p, c1, lat, hl * .085, hl * .045, hl * .02, 'f0ece4', ref=fwd, sub=1, jit=.0)                            # globo
+            elip(p, c1 + fwd * hl * .015, lat, hl * .035, hl * .035, hl * .015, '2a1d16', ref=fwd, sub=0, jit=.0)           # iris
+            p.tubo([c1 + lat * sg * hl * .1 + Vector((0, 0, hl * .07)) + fwd * hl * .01, c1 - lat * sg * hl * .09 + Vector((0, 0, hl * .08)) + fwd * hl * .01], [(hl * .018, hl * .018)] * 2, '2b1d14', 4, .0)
         p.cajao(cen + fwd * hl * .5 + Vector((0, 0, -hl * .06)), ex3, (hl * .16, hl * .1, hl * .26), top, .5)            # nariz tapado
     elif merc:
         # casco, lentes envolventes y mascara facial

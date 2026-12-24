@@ -80,6 +80,50 @@ def elip(p, c, d, largo, ancho, grueso, color, ref=Vector((0, 0, 1)), sub=1, jit
         v.co = Vector(c) + d * co.x * largo + u * co.y * ancho + w * co.z * grueso; fs.update(v.link_faces)
     for f in fs: p._c(f, color)
 
+def mano(p, ha, dh, largo, fwd, color, Z=Vector((0, 0, 1))):
+    """Mano facetada: palma ahusada, cuatro dedos de dos falanges un poco abiertos y pulgar de dos falanges."""
+    dh = Vector(dh).normalized()
+    u = dh.cross(Z).normalized()
+    if u.dot(fwd) < 0: u = -u
+    L = max(largo, .09)
+    p.tubo([ha - dh * .01, ha + dh * L * .55, ha + dh * L * .95], [(.042, .019), (.05, .021), (.05, .018)], color, 6, .006)
+    for k, off in enumerate((.036, .012, -.012, -.036)):
+        lf = (.062, .07, .064, .05)[k]
+        ang = off * 2.4
+        d1 = (dh * math.cos(ang) + u * math.sin(ang)).normalized()
+        k0 = ha + dh * L * .93 + u * off * .9
+        k1 = k0 + d1 * lf
+        k2 = k1 + (d1 * .9 - Z * .25).normalized() * lf * .8
+        p.tubo([k0, k1, k2], [(.0125, .011), (.011, .0095), (.0085, .0075)], color, 5, .004)
+    d1 = (dh * .55 + u * .75 - Z * .25).normalized()
+    t0 = ha + dh * L * .2 + u * .04 - Z * .006
+    t1 = t0 + d1 * .05
+    t2 = t1 + (d1 * .9 - Z * .1 + dh * .15).normalized() * .045
+    p.tubo([t0, t1, t2], [(.016, .014), (.0145, .0125), (.0115, .01)], color, 5, .004)
+
+def cara(p, cen, hl, fwd, lat, sk, ojos=True, boca=True, nariz=True):
+    """Cara facetada: cresta de las cejas, pomulos, nariz con aletas, ojos, labios, mandibula, menton y orejas."""
+    Z = Vector((0, 0, 1))
+    elip(p, cen + fwd * hl * .1 + Z * -hl * .3, lat, hl * .34, hl * .36, hl * .3, sk[0], ref=fwd, sub=1, jit=.015)
+    elip(p, cen + fwd * hl * .32 + Z * -hl * .43, lat, hl * .16, hl * .16, hl * .13, sk[1], ref=fwd, sub=1, jit=.01)
+    elip(p, cen + fwd * hl * .34 + Z * hl * .17, lat, hl * .3, hl * .1, hl * .09, 'c99a7c', ref=fwd, sub=1, jit=.01)
+    for sg in (-1, 1):
+        elip(p, cen + fwd * hl * .36 + lat * sg * hl * .2 + Z * -hl * .08, lat, hl * .12, hl * .1, hl * .1, sk[2], ref=fwd, sub=1, jit=.01)
+        p.esfera(cen + lat * sg * hl * .43 + Z * -hl * .02, hl * .1, sk[0], (.5, 1, 1.2), .05, 1)
+    if nariz:
+        p.tubo([cen + fwd * hl * .4 + Z * hl * .1, cen + fwd * hl * .52 + Z * -hl * .04, cen + fwd * hl * .6 + Z * -hl * .12], [(hl * .045, hl * .05), (hl * .06, hl * .07), (hl * .08, hl * .075)], ['d0a283', 'c99a7c'], 4, .0)
+        for sg in (-1, 1):
+            elip(p, cen + fwd * hl * .55 + lat * sg * hl * .06 + Z * -hl * .16, lat, hl * .035, hl * .03, hl * .03, '9a6a58', ref=fwd, sub=0, jit=.0)
+    if ojos:
+        for sg in (-1, 1):
+            c1 = cen + fwd * hl * .4 + lat * sg * hl * .18 + Z * hl * .07
+            elip(p, c1, lat, hl * .085, hl * .045, hl * .03, 'f0ece4', ref=fwd, sub=1, jit=.0)
+            elip(p, c1 + fwd * hl * .025, lat, hl * .035, hl * .035, hl * .02, '2a1d16', ref=fwd, sub=0, jit=.0)
+            p.tubo([c1 + lat * sg * hl * .1 + Z * hl * .08 + fwd * hl * .02, c1 - lat * sg * hl * .09 + Z * hl * .09 + fwd * hl * .02], [(hl * .018, hl * .018)] * 2, '3a261c', 4, .0)
+    if boca:
+        elip(p, cen + fwd * hl * .46 + Z * -hl * .22, lat, hl * .11, hl * .022, hl * .03, 'b5786a', ref=fwd, sub=1, jit=.0)
+        elip(p, cen + fwd * hl * .46 + Z * -hl * .27, lat, hl * .1, hl * .028, hl * .035, 'c0847a', ref=fwd, sub=1, jit=.0)
+
 def construir(E, nombre, arm):
     random.seed(7)
     def H(n): return arm.matrix_world @ arm.data.bones[n].head_local
@@ -112,12 +156,7 @@ def construir(E, nombre, arm):
         p.tubo([la + (ha - la) * .84, ha - (ha - la) * .02], [(.047, .047), (.045, .045)], piel, 7, .008)   # muñeca
         p.tubo([ha - (ha - la) * .12, ha + (ha - la) * .06], [(.058, .058), (.057, .057)], negro, 8, .008)   # pulsera del guante
         p.hueso('hand_' + l)
-        dh = (T('hand_' + l) - ha).normalized(); largo = (T('hand_' + l) - ha).length
-        elip(p, ha + dh * largo * .45, dh, largo * .75, .05, .028, negro, jit=.03)                           # palma
-        for k, (dy, dz) in enumerate(((.03, .0), (.0, .0), (-.03, .0))):                                    # dedos
-            q0 = ha + dh * largo * .8 + fwd * dy
-            p.tubo([q0, q0 + dh * largo * .55 + Vector((0, 0, -.01 * k))], [(.015, .013), (.011, .009)], negro, 5, .01)
-        p.tubo([ha + dh * largo * .25 + fwd * .03 - Vector((0, 0, .015)), ha + dh * largo * .7 + fwd * .075 - Vector((0, 0, .02))], [(.017, .015), (.012, .01)], negro, 5, .01)  # pulgar
+        mano(p, ha, T('hand_' + l) - ha, (T('hand_' + l) - ha).length, fwd, negro)
     # ---- piernas: camuflado, rodilleras y botas
     for l, sg in (('l', 1), ('r', -1)):
         th, ca, fo, ba = H('thigh_' + l), H('calf_' + l), H('foot_' + l), H('ball_' + l)
@@ -146,12 +185,8 @@ def construir(E, nombre, arm):
     sk = ['e3b898', 'd9ab8a', 'ecc4a4', 'cf9f80']
     p.hueso('Head')
     p.esfera(cen + Vector((0, 0, hl * .04)), hl * .5, sk, (.86, .94, 1.0), .018, 2)                         # craneo
-    elip(p, cen + fwd * hl * .1 + Vector((0, 0, -hl * .3)), lat, hl * .34, hl * .36, hl * .3, sk[0], ref=fwd, sub=1, jit=.015)   # mandibula
-    elip(p, cen + fwd * hl * .3 + Vector((0, 0, -hl * .42)), lat, hl * .17, hl * .17, hl * .13, sk[1], ref=fwd, sub=1, jit=.01)  # menton
-    p.tubo([cen + fwd * hl * .4 + Vector((0, 0, hl * .1)), cen + fwd * hl * .6 + Vector((0, 0, -hl * .12))], [(hl * .05, hl * .05), (hl * .085, hl * .08)], ['d0a283', 'c99a7c'], 4, .0)   # nariz
-    p.tubo([cen + fwd * hl * .47 + lat * hl * -.12 + Vector((0, 0, -hl * .13)), cen + fwd * hl * .47 + lat * hl * .12 + Vector((0, 0, -hl * .13))], [(hl * .03, hl * .03)] * 2, 'b5786a', 4, .0)  # labios
+    cara(p, cen, hl, fwd, lat, sk, ojos=False)
     for sg in (-1, 1):
-        p.esfera(cen + lat * sg * hl * .43 + Vector((0, 0, -hl * .02)), hl * .1, sk[0], (.5, 1, 1.2), .05, 1)  # orejas
         # lentes: cristal oscuro, marco y patilla
         c1 = cen + fwd * hl * .43 + lat * sg * hl * .2 + Vector((0, 0, hl * .07))
         p.tubo([c1 - fwd * .004, c1 + fwd * .014], [(hl * .2, hl * .125), (hl * .2, hl * .125)], '14171d', 8, .0)
