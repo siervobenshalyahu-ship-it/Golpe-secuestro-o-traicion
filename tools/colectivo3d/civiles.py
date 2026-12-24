@@ -18,8 +18,8 @@ def construir_civil(E, nombre, arm):
     W = (H('upperarm_l') - H('upperarm_r')).length
     mo = E['modelo']
     top, pan, bot, sk = E['top'], E['pan'], E['bota'], E['sk']
-    hip, cin, pec = W * .42, W * .35, W * .47
-    if mo == 'estudiante_m': hip *= .96; cin *= .9; pec *= .93
+    hip, cin, pec = W * .42, W * .41, W * .47
+    if mo == 'estudiante_m': hip *= .98; cin *= .9; pec *= .93
     pel, s1, s2, s3, nk = H('pelvis'), H('spine_01'), H('spine_02'), H('spine_03'), H('neck_01')
     ex3 = (lat, fwd, Z)
     mili = mo in ('miliciana', 'miliciano'); sold = mo == 'soldado'; est = mo.startswith('estudiante')

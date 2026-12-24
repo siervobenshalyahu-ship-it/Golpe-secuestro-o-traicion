@@ -1,6 +1,7 @@
 # Tres personajes oscuros (mercenario con casco, pasamontañas, encapuchado con lentes) atados al esqueleto del juego.
 # Uso (desde la raiz del repo): blender -b -P tools/colectivo3d/negros.py -- carpeta_glb carpeta_vistas
 import sys
+ESCALA = (.93, .93, 1.34)
 src = open('tools/colectivo3d/colectivo.py', encoding='utf-8').read().split('\nCOL = dict(')[0]
 exec(compile(src, 'colectivo.py', 'exec'))
 
@@ -17,7 +18,7 @@ def construir_negro(E, nombre, arm):
     W = (H('upperarm_l') - H('upperarm_r')).length
     top, pan, bot, glv = E['top'], E['pan'], E['bota'], E['guante']
     sk = ['d9ab8a', 'e3b898', 'cf9f80', 'ecc4a4']
-    hip, cin, pec = W * .44, W * .40, W * .55
+    hip, cin, pec = W * .44, W * .50, W * .55
     pel, s1, s2, s3, nk = H('pelvis'), H('spine_01'), H('spine_02'), H('spine_03'), H('neck_01')
     ex3 = (lat, fwd, Z)
     capucha = E['modelo'] == 'capucha'; pasa = E['modelo'] == 'pasamontanas'; merc = E['modelo'] == 'mercenario'
