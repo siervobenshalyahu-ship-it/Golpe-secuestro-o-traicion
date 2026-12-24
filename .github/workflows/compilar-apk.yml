@@ -70,6 +70,10 @@ jobs:
             exit 1
           fi
           printf '%s' "$CHAMOS_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/chamos.keystore"
+          # Huella digital oficial = SHA-256 del certificado de firma (dato público, no es secreto)
+          H=$(keytool -list -v -keystore "$GITHUB_WORKSPACE/chamos.keystore" -alias "$CHAMOS_KEY_ALIAS" -storepass "$CHAMOS_STORE_PASSWORD" 2>/dev/null | grep -m1 "SHA256:" | sed 's/.*SHA256: *//')
+          printf 'class_name Huella\nconst SHA256 := "%s"\n' "$H" > scripts/huella.gd
+          echo "Huella del certificado: $H"
 
       - name: Exportar el APK
         env:

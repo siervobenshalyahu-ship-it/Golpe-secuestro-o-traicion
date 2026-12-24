@@ -173,6 +173,87 @@ func ask(title: String, body: String, options: Array, style: String = "normal") 
 	return result
 
 
+## Acerca de: sello del autor, descripción y huella digital oficial de la app.
+func acerca_de() -> void:
+	for c in root.get_children():
+		c.queue_free()
+	root.visible = true
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0, 0, 0, 1.0)
+	root.add_child(bg)
+	var sc := ScrollContainer.new()
+	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(sc)
+	var ancho: float = root.get_viewport_rect().size.x * 0.8
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(ancho, 0)
+	vb.position = Vector2((root.get_viewport_rect().size.x - ancho) * 0.5, 0)
+	vb.add_theme_constant_override("separation", 18)
+	var margen := MarginContainer.new()
+	margen.add_theme_constant_override("margin_left", int((root.get_viewport_rect().size.x - ancho) * 0.5))
+	margen.add_theme_constant_override("margin_right", int((root.get_viewport_rect().size.x - ancho) * 0.5))
+	margen.add_theme_constant_override("margin_top", 30)
+	margen.add_theme_constant_override("margin_bottom", 40)
+	margen.add_child(vb)
+	sc.add_child(margen)
+	var sello := TextureRect.new()
+	sello.texture = load("res://assets/marca_benshalyahu.png")
+	sello.custom_minimum_size = Vector2(ancho, 320)
+	sello.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sello.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vb.add_child(sello)
+	var huella: String = Huella.SHA256
+	if huella == "":
+		huella = "Solo aparece en la versión oficial firmada."
+	var filas := [
+		["t", "ACERCA DE"],
+		["g", "GOLPE, SECUESTRO O TRAICIÓN"],
+		["m", "Obra de ficción inspirada en hechos reales. Los personajes y diálogos son inventados."],
+		["h", "AUTOR"],
+		["n", "BENSHALYAHU · El hebreo de Venezuela"],
+		["m", "Idea, guion y dirección."],
+		["h", "SELLO OFICIAL"],
+		["m", "El sello de arriba identifica las obras originales de Benshalyahu."],
+		["h", "HUELLA DIGITAL OFICIAL"],
+		["m", "Huella SHA-256 del certificado con que se firma esta app. Si la que ves en tu teléfono no coincide con la publicada en la página de Chamos, esa copia no es la oficial."],
+		["f", huella],
+		["m", "Se descarga solo desde la página de Chamos."],
+	]
+	for fl in filas:
+		var l := Label.new()
+		l.text = str(fl[1])
+		l.custom_minimum_size = Vector2(ancho, 0)
+		l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY if fl[0] == "f" else TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		match str(fl[0]):
+			"t":
+				l.add_theme_font_size_override("font_size", 46)
+				l.add_theme_color_override("font_color", Color(0.83, 0.69, 0.22))
+			"g":
+				l.add_theme_font_size_override("font_size", 34)
+				l.add_theme_color_override("font_color", Color(1, 1, 1))
+			"h":
+				l.add_theme_font_size_override("font_size", 28)
+				l.add_theme_color_override("font_color", Color(0.83, 0.69, 0.22))
+			"f":
+				l.add_theme_font_size_override("font_size", 22)
+				l.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
+			_:
+				l.add_theme_font_size_override("font_size", 26)
+				l.add_theme_color_override("font_color", Color(0.86, 0.86, 0.9))
+		vb.add_child(l)
+	var b := Button.new()
+	b.text = "Volver"
+	b.add_theme_font_size_override("font_size", 26)
+	b.custom_minimum_size = Vector2(0, 70)
+	b.pressed.connect(func(): picked.emit(0))
+	vb.add_child(b)
+	await picked
+	root.visible = false
+
+
 ## Créditos de cine: suben y suben sin acabarse. "Saltar" los cierra.
 const CREDITOS := [
 	["t", "GOLPE, SECUESTRO O TRAICIÓN"],

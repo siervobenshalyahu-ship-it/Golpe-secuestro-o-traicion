@@ -43,11 +43,14 @@ func _title_and_select() -> void:
 	while true:
 		var op: int = await ui.ask("GOLPE, SECUESTRO O TRAICIÓN",
 			"Obra de ficción inspirada en hechos reales.\nLos personajes y diálogos son inventados. El poder se representa con cargos: el Presidente, la Presidenta Encargada, el Comandante en Jefe.\n\nSiete capítulos. El tiempo pasa entre uno y otro. Cada decisión reescribe lo que viene.",
-			["Comenzar", "Ver la introducción", "Créditos"], "black")
+			["Comenzar", "Ver la introducción", "Créditos", "Acerca de"], "black")
 		if op == 0:
 			break
 		if op == 2:
 			await ui.creditos()
+			continue
+		if op == 3:
+			await ui.acerca_de()
 			continue
 		await ui.intro_video()
 	var opts: Array = []
