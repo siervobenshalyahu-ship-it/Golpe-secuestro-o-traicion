@@ -166,9 +166,9 @@ def construir_civil(E, nombre, arm):
         p.tubo([c - fwd * .02, c + fwd * .005], [(hl * .14, hl * .14)] * 2, 'c8283a', 8, .0)
         p.tubo([c + fwd * .005, c + fwd * .012], [(hl * .08, hl * .08)] * 2, '2b3a58', 8, .0)
     elif gorro == 'gorra':
-        p.esfera(cen + Vector((0, 0, hl * .2)), hl * .56, E['gorro_c'], (1, 1.04, .78), .02, 1)
-        p.tubo([cen + Vector((0, 0, hl * .1)), cen + Vector((0, 0, hl * .3))], [(hl * .57, hl * .59), (hl * .56, hl * .58)], E['gorro_c'], 10, .006)
-        elip(p, cen + fwd * hl * .58 + Vector((0, 0, hl * .22)), lat, hl * .38, hl * .3, hl * .03, E['gorro_c'], ref=Z, sub=1, jit=.01)    # visera
+        p.esfera(cen + Vector((0, 0, hl * .34)), hl * .56, E['gorro_c'], (1, 1.04, .78), .02, 1)
+        p.tubo([cen + Vector((0, 0, hl * .24)), cen + Vector((0, 0, hl * .44))], [(hl * .57, hl * .59), (hl * .56, hl * .58)], E['gorro_c'], 10, .006)
+        elip(p, cen + fwd * hl * .58 + Vector((0, 0, hl * .36)), lat, hl * .38, hl * .3, hl * .03, E['gorro_c'], ref=Z, sub=1, jit=.01)    # visera
         c = cen + fwd * hl * .5 + Vector((0, 0, hl * .42))
         p.tubo([c - fwd * .02, c + fwd * .005], [(hl * .14, hl * .14)] * 2, 'c8283a', 8, .0)
         p.tubo([c + fwd * .005, c + fwd * .012], [(hl * .08, hl * .08)] * 2, '3c5a3a', 8, .0)
