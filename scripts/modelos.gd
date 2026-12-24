@@ -8,6 +8,7 @@ static var _biblio_ruta := ""
 
 const MANIQUI := "res://assets/personajes/mannequin.glb"
 const COLECTIVO := "res://assets/personajes/colectivo_rig.glb"
+const PERSONAJES_RIG := "res://assets/personajes/"
 
 
 static func cargar(ruta: String) -> Node3D:
@@ -233,6 +234,25 @@ static func _peinar(skel: Skeleton3D, rol: String, mujer: bool, con_gorra: bool)
 		h.free()
 
 
+## Elige el modelo propio (atado al mismo esqueleto) que corresponde al rol; "" si no hay.
+static func _modelo_completo(rol: String, mujer: bool) -> String:
+	match rol:
+		"Colectivo":
+			var r: int = randi() % 4
+			if r == 2:
+				return PERSONAJES_RIG + "pasamontanas_rig.glb"
+			if r == 3:
+				return PERSONAJES_RIG + "encapuchado_rig.glb"
+			return COLECTIVO
+		"Mercenario":
+			return PERSONAJES_RIG + "mercenario_rig.glb"
+		"Miliciano":
+			return PERSONAJES_RIG + ("miliciana_rig.glb" if mujer else "miliciano_rig.glb")
+		"Militar", "Soldado del ejército":
+			return PERSONAJES_RIG + "soldado_boina_rig.glb"
+	return PERSONAJES_RIG + ("estudiante_mujer_rig.glb" if mujer else "estudiante_rig.glb")
+
+
 ## El colectivo ya trae boina, chaqueta, chaleco y ametralladora al pecho: solo falta el fusil en la mano derecha.
 static func _arma_colectivo(skel: Skeleton3D) -> void:
 	var ih2: int = skel.find_bone("hand_r")
@@ -251,11 +271,12 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 	# Personaje de Quaternius (cara, ojos y peinados); si no esta, se usa el maniqui liso.
 	var mujer: bool = permite_mujer and randi() % 10 < 3
 	# El colectivo tiene su propio modelo (boina roja, chaqueta roja, camuflado), atado al mismo esqueleto
-	var completo: bool = rol == "Colectivo" and ResourceLoader.exists(COLECTIVO)
+	var ruta_rig := _modelo_completo(rol, mujer)
+	var completo: bool = ruta_rig != "" and ResourceLoader.exists(ruta_rig)
 	var esc: Node3D = null
 	if completo:
-		mujer = false
-		esc = cargar(COLECTIVO)
+		mujer = ruta_rig.contains("mujer") or ruta_rig.contains("miliciana")
+		esc = cargar(ruta_rig)
 		completo = esc != null
 	if esc == null:
 		esc = cargar(PERSONAJES + ("Superhero_Female_FullBody.gltf" if mujer else "Superhero_Male_FullBody.gltf"))
@@ -325,7 +346,8 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		ap.tree_entered.connect(func(): _al_entrar(raiz, ap))
 
 	if completo:
-		_arma_colectivo(skel)
+		if rol in ["Miliciano", "Colectivo", "Mercenario", "Militar", "Soldado del ejército"]:
+			_arma_colectivo(skel)
 		return raiz
 	var cabeza: Vector3 = Vector3.ZERO
 	var ih: int = skel.find_bone("Head")
