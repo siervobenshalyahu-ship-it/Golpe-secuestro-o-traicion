@@ -139,21 +139,31 @@ def construir(E, nombre, arm):
     p.cajao(mu, eje(), (.05, .1, .2), negro, .9)                                                             # pistolera en el muslo
     p.tubo([mu + lat * .0 + Vector((0, 0, .1)), mu + Vector((0, 0, .1)) + lat * .12], [(.02, .02)] * 2, negro, 4, .01)
     p.tubo([H('thigh_r') + (H('calf_r') - H('thigh_r')) * .5 + Vector((0, 0, 0)), H('thigh_r') + (H('calf_r') - H('thigh_r')) * .5 + Vector((0, 0, .03))], [(.12, .12), (.12, .12)], negro, 8, .01)  # correa
-    # ---- cabeza: piel, orejas, nariz, lentes y boina
-    hd, ht = H('Head'), T('Head'); hl = .25; cen = hd + Vector((0, 0, .06))
-    p.hueso('Head'); p.esfera(cen, hl * .46, piel, (.88, .95, 1.06), .03, 1)
-    p.cajao(cen + fwd * hl * .5 + Vector((0, 0, -hl * .06)), eje(), (hl * .1, hl * .16, hl * .26), piel, .5)  # nariz
-    p.cajao(cen + fwd * hl * .4 + Vector((0, 0, -hl * .26)), eje(), (hl * .3, .015, hl * .05), '7a4a3c')       # boca
+    # ---- cabeza: facetada, con mandibula, nariz, labios, orejas, lentes y boina
+    global CEN
+    hd, ht = H('Head'), T('Head'); hl = .25; cen = hd + Vector((0, 0, .07)); CEN = cen
+    pieles = [piel, 'd9ab8a', 'ecc4a4']
+    sk = ['e3b898', 'd9ab8a', 'ecc4a4', 'cf9f80']
+    p.hueso('Head')
+    p.esfera(cen + Vector((0, 0, hl * .04)), hl * .5, sk, (.86, .94, 1.0), .018, 2)                         # craneo
+    elip(p, cen + fwd * hl * .1 + Vector((0, 0, -hl * .3)), lat, hl * .34, hl * .36, hl * .3, sk[0], ref=fwd, sub=1, jit=.015)   # mandibula
+    elip(p, cen + fwd * hl * .3 + Vector((0, 0, -hl * .42)), lat, hl * .17, hl * .17, hl * .13, sk[1], ref=fwd, sub=1, jit=.01)  # menton
+    p.tubo([cen + fwd * hl * .4 + Vector((0, 0, hl * .1)), cen + fwd * hl * .6 + Vector((0, 0, -hl * .12))], [(hl * .05, hl * .05), (hl * .085, hl * .08)], ['d0a283', 'c99a7c'], 4, .0)   # nariz
+    p.tubo([cen + fwd * hl * .47 + lat * hl * -.12 + Vector((0, 0, -hl * .13)), cen + fwd * hl * .47 + lat * hl * .12 + Vector((0, 0, -hl * .13))], [(hl * .03, hl * .03)] * 2, 'b5786a', 4, .0)  # labios
     for sg in (-1, 1):
-        p.esfera(cen + lat * sg * hl * .4 + Vector((0, 0, -hl * .02)), hl * .09, piel, (.5, 1, 1.2), .05, 0)     # orejas
-    p.cajao(cen + fwd * hl * .38 + Vector((0, 0, hl * .06)), eje(), (hl * .74, .03, hl * .17), '0c0c0e', .95)    # lentes oscuros
-    for sg in (-1, 1):
-        p.cajao(cen + fwd * hl * .2 + lat * sg * hl * .4 + Vector((0, 0, hl * .1)), eje(), (.012, hl * .4, .012), '0c0c0e')
-    p.cajao(cen + fwd * hl * .3 + Vector((0, 0, hl * .2)), eje(), (hl * .4, .02, hl * .03), '4a2f22')            # cejas
-    # boina roja ladeada con insignia blanca
-    p.esfera(cen + Vector((0, 0, hl * .32)) + lat * hl * .06, hl * .6, E['roja'], (1.0, 1.02, .5), .04, 1)
-    p.tubo([cen + Vector((0, 0, hl * .2)) - lat * hl * .0, cen + Vector((0, 0, hl * .24))], [(hl * .5, hl * .52), (hl * .52, hl * .54)], E['roja2'], 10, .01)
-    p.cajao(cen + fwd * hl * .52 + lat * hl * .02 + Vector((0, 0, hl * .28)), eje(), (hl * .08, .015, hl * .16), 'f4f0e8')
+        p.esfera(cen + lat * sg * hl * .43 + Vector((0, 0, -hl * .02)), hl * .1, sk[0], (.5, 1, 1.2), .05, 1)  # orejas
+        # lentes: cristal oscuro, marco y patilla
+        c1 = cen + fwd * hl * .43 + lat * sg * hl * .2 + Vector((0, 0, hl * .07))
+        p.tubo([c1 - fwd * .004, c1 + fwd * .014], [(hl * .2, hl * .125), (hl * .2, hl * .125)], '14171d', 8, .0)
+        p.tubo([c1 - fwd * .008, c1 + fwd * .004], [(hl * .225, hl * .15), (hl * .225, hl * .15)], '2c2c31', 8, .0)
+        p.tubo([cen + fwd * hl * .4 + lat * sg * hl * .4 + Vector((0, 0, hl * .1)), cen + lat * sg * hl * .46 + Vector((0, 0, hl * .06))], [(.006, .006)] * 2, '2c2c31', 4, .0)
+    p.cajao(cen + fwd * hl * .44 + Vector((0, 0, hl * .09)), eje(), (hl * .1, .012, hl * .035), '2c2c31')   # puente
+    for sg in (-1, 1):                                                                                          # cejas
+        p.cajao(cen + fwd * hl * .38 + lat * sg * hl * .2 + Vector((0, 0, hl * .25)), eje(), (hl * .22, .012, hl * .03), '4a2f22')
+    # boina roja ladeada, mas atras para dejar ver la frente
+    p.esfera(cen + Vector((0, 0, hl * .36)) - fwd * hl * .06 + lat * hl * .06, hl * .54, E['roja'], (1.0, 1.04, .52), .03, 1)
+    p.tubo([cen + Vector((0, 0, hl * .27)) - fwd * hl * .03, cen + Vector((0, 0, hl * .31)) - fwd * hl * .03], [(hl * .47, hl * .5), (hl * .49, hl * .52)], E['roja2'], 10, .005)
+    p.cajao(cen + fwd * hl * .47 + lat * hl * .1 + Vector((0, 0, hl * .34)), eje(), (hl * .08, .014, hl * .15), 'f4f0e8')
     # ---- insignias blancas en el pecho
     p.hueso('spine_03')
     for sg in (-1, 1):
@@ -228,6 +238,12 @@ def guardar(nombre, E):
     sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.use_denoising = False
     sc.render.resolution_x, sc.render.resolution_y = 560, 760
     sc.render.filepath = f'{vis}/{nombre}.png'; bpy.ops.render.render(write_still=True)
+    cam.data.lens = 50
+    cam.location = Vector(CEN) + Vector((0, -1.25, .02)); cam.rotation_euler = (Vector(CEN) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    sc.render.resolution_x, sc.render.resolution_y = 640, 640
+    sc.render.filepath = f'{vis}/{nombre}_rostro.png'; bpy.ops.render.render(write_still=True)
+    cam.data.lens = 50
+    sc.render.resolution_x, sc.render.resolution_y = 560, 760
     for suf, loc in (('lado', (-4.2, 0.0, 1.1)), ('espalda', (0, 4.2, 1.1))):
         cam.location = Vector(loc); cam.rotation_euler = (Vector((0, 0, .95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = f'{vis}/{nombre}_{suf}.png'; bpy.ops.render.render(write_still=True)
