@@ -251,7 +251,7 @@ def guardar(nombre, E):
     bs = n['Principled BSDF']; m.node_tree.links.new(at.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = .9
     me.materials.append(m)
     ob.parent = arm
-    ES = globals().get('ESCALA', 1.0); arm.scale = (ES, ES, ES)
+    ES3 = globals().get('ESCALA', 1.0); ES3 = ES3 if isinstance(ES3, tuple) else (ES3,) * 3; ES = ES3[2]; arm.scale = ES3
     md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
     bpy.ops.object.select_all(action='SELECT')
     ok = False
@@ -275,7 +275,7 @@ def guardar(nombre, E):
     sc.render.resolution_x, sc.render.resolution_y = 560, 760
     sc.render.filepath = f'{vis}/{nombre}.png'; bpy.ops.render.render(write_still=True)
     cam.data.lens = 50
-    cam.location = Vector(CEN) * ES + Vector((0, -1.5, .02)); cam.rotation_euler = (Vector(CEN) * ES - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    cam.location = Vector((CEN[0] * ES3[0], CEN[1] * ES3[1], CEN[2] * ES3[2])) + Vector((0, -1.5, .02)); cam.rotation_euler = (Vector((CEN[0] * ES3[0], CEN[1] * ES3[1], CEN[2] * ES3[2])) - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.resolution_x, sc.render.resolution_y = 640, 640
     sc.render.filepath = f'{vis}/{nombre}_rostro.png'; bpy.ops.render.render(write_still=True)
     cam.data.lens = 50
