@@ -18,7 +18,7 @@ def construir_negro(E, nombre, arm):
     W = (H('upperarm_l') - H('upperarm_r')).length
     top, pan, bot, glv = E['top'], E['pan'], E['bota'], E['guante']
     sk = ['d9ab8a', 'e3b898', 'cf9f80', 'ecc4a4']
-    hip, cin, pec = W * .44, W * .50, W * .55
+    hip, cin, pec = W * .44, W * .50, W * .51
     pel, s1, s2, s3, nk = H('pelvis'), H('spine_01'), H('spine_02'), H('spine_03'), H('neck_01')
     ex3 = (lat, fwd, Z)
     capucha = E['modelo'] == 'capucha'; pasa = E['modelo'] == 'pasamontanas'; merc = E['modelo'] == 'mercenario'

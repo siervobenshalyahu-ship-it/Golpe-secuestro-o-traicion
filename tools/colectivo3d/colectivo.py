@@ -135,7 +135,7 @@ def construir(E, nombre, arm):
     if (H('upperarm_l') - H('upperarm_r')).dot(lat) < 0: lat = -lat
     W = (H('upperarm_l') - H('upperarm_r')).length
     piel = E['piel']; roja = E['roja']; negro = E['negro']; oliva = E['oliva']; camo = E['camo']
-    hip, cin, pec = W * .44, W * .50, W * .55
+    hip, cin, pec = W * .44, W * .50, W * .51
     pel, s1, s2, s3, nk = H('pelvis'), H('spine_01'), H('spine_02'), H('spine_03'), H('neck_01')
     def eje(): return (lat, fwd, Z)
     # ---- pantalon camuflado en la cadera y chaqueta roja encima (radios continuos, sin saltos)
