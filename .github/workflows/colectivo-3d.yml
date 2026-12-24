@@ -1,0 +1,23 @@
+name: Colectivo 3D (Blender)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  colectivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blender
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb libegl1 libgl1 libgl1-mesa-dri libglx-mesa0
+      - name: Generar
+        run: xvfb-run -a blender -b -P tools/colectivo3d/colectivo.py -- assets/personajes tools/colectivo3d/vistas 2>&1 | tail -60
+      - name: Guardar en el repositorio
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A assets/personajes/colectivo_rig.glb tools/colectivo3d/vistas
+          git commit -m "Colectivo 3D generado con Blender" || echo "sin cambios"
+          git pull --rebase origin main
+          git push origin HEAD:main
