@@ -100,7 +100,7 @@ def construir(E, nombre, arm):
     p.tubo_multi([pel + Vector((0, 0, -.06)), pel + Vector((0, 0, .08)), s1, s2, s3, nk + Vector((0, 0, -.02))],
                  [(hip * 1.1, hip * 1.25), (hip * 1.05, hip * 1.2), (cin * 1.05, cin * 1.18), (cin * 1.08, cin * 1.2), (pec * 1.1, pec * 1.22), (pec * .78, pec * .86)],
                  roja, ['pelvis', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_03'], 12)
-    p.hueso('neck_01'); p.tubo([nk + Vector((0, 0, -.05)), nk + Vector((0, 0, .02)), nk + Vector((0, 0, .11))], [(.11, .12), (.1, .11), (.115, .125)], roja, 10, .006)
+    p.hueso('neck_01'); p.tubo([nk + Vector((0, 0, -.05)), nk + Vector((0, 0, .0)), nk + Vector((0, 0, .06))], [(.11, .12), (.1, .11), (.105, .115)], roja, 10, .006)
     p.tubo([nk + Vector((0, 0, .0)), H('Head') + Vector((0, 0, -.02))], [(.052, .052), (.047, .047)], piel, 8, .008)
     # ---- hombros, brazos y manos
     for l, sg in (('l', 1), ('r', -1)):
@@ -141,7 +141,7 @@ def construir(E, nombre, arm):
     p.tubo([H('thigh_r') + (H('calf_r') - H('thigh_r')) * .5 + Vector((0, 0, 0)), H('thigh_r') + (H('calf_r') - H('thigh_r')) * .5 + Vector((0, 0, .03))], [(.12, .12), (.12, .12)], negro, 8, .01)  # correa
     # ---- cabeza: facetada, con mandibula, nariz, labios, orejas, lentes y boina
     global CEN
-    hd, ht = H('Head'), T('Head'); hl = .25; cen = hd + Vector((0, 0, .07)); CEN = cen
+    hd, ht = H('Head'), T('Head'); hl = .3; cen = hd + Vector((0, 0, .085)); CEN = cen
     pieles = [piel, 'd9ab8a', 'ecc4a4']
     sk = ['e3b898', 'd9ab8a', 'ecc4a4', 'cf9f80']
     p.hueso('Head')
@@ -239,7 +239,7 @@ def guardar(nombre, E):
     sc.render.resolution_x, sc.render.resolution_y = 560, 760
     sc.render.filepath = f'{vis}/{nombre}.png'; bpy.ops.render.render(write_still=True)
     cam.data.lens = 50
-    cam.location = Vector(CEN) + Vector((0, -1.25, .02)); cam.rotation_euler = (Vector(CEN) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    cam.location = Vector(CEN) + Vector((0, -1.5, .02)); cam.rotation_euler = (Vector(CEN) - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.resolution_x, sc.render.resolution_y = 640, 640
     sc.render.filepath = f'{vis}/{nombre}_rostro.png'; bpy.ops.render.render(write_still=True)
     cam.data.lens = 50
