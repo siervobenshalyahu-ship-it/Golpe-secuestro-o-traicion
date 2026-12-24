@@ -17,7 +17,7 @@ def construir_civil(E, nombre, arm):
     W = (H('upperarm_l') - H('upperarm_r')).length
     mo = E['modelo']
     top, pan, bot, sk = E['top'], E['pan'], E['bota'], E['sk']
-    hip, cin, pec = W * .44, W * .40, W * .55
+    hip, cin, pec = W * .42, W * .35, W * .47
     if mo == 'estudiante_m': hip *= .96; cin *= .9; pec *= .93
     pel, s1, s2, s3, nk = H('pelvis'), H('spine_01'), H('spine_02'), H('spine_03'), H('neck_01')
     ex3 = (lat, fwd, Z)
@@ -136,7 +136,7 @@ def construir_civil(E, nombre, arm):
             for k, col in enumerate(('f1d230', '2b4aa8', 'c8283a')):
                 p.cajao(c + Vector((0, 0, .012 - .012 * k)), ex3, (.1, .012, .012), col)                                              # bandera
     # ---- cabeza
-    hd = H('Head'); hl = .3; cen = hd + Vector((0, 0, .085)); CEN = cen
+    hd = H('Head'); hl = .34; cen = hd + Vector((0, 0, .085)); CEN = cen
     p.hueso('Head')
     p.esfera(cen + Vector((0, 0, hl * .04)), hl * .5, sk, (.86, .94, 1.0), .018, 2)
     cara(p, cen, hl, fwd, lat, sk, ojos=True, boca=True, nariz=True)
@@ -144,9 +144,9 @@ def construir_civil(E, nombre, arm):
     gorro = E.get('gorro')
     # pelo
     if gorro != 'boina' and gorro != 'cubo':
-        p.esfera(cen + Vector((0, 0, hl * .1)) - fwd * hl * .06, hl * .56, pelo, (.98, 1.05, .94), .03, 1)
+        p.esfera(cen + Vector((0, 0, hl * .14)) - fwd * hl * .22, hl * .53, pelo, (1.0, 1.0, .92), .03, 1)
     else:
-        p.esfera(cen + Vector((0, 0, hl * .02)) - fwd * hl * .08, hl * .55, pelo, (.98, 1.0, .92), .03, 1)
+        p.esfera(cen + Vector((0, 0, hl * .06)) - fwd * hl * .2, hl * .53, pelo, (1.0, 1.0, .92), .03, 1)
     if E.get('pelo_largo'):
         elip(p, cen - fwd * hl * .3 + Vector((0, 0, -hl * .78)), Z, hl * .85, hl * .55, hl * .28, pelo, ref=fwd, sub=1, jit=.02)
         for sg in (-1, 1):
