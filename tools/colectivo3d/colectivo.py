@@ -62,6 +62,17 @@ def ejes_hueso(a, b, fwd):
     d = (b - a).normalized(); f = (fwd - d * fwd.dot(d)).normalized(); l = d.cross(f).normalized()
     return (l, f, d)
 
+def elip(p, c, d, largo, ancho, grueso, color, ref=Vector((0, 0, 1)), sub=1, jit=.02):
+    """Elipsoide con su eje largo a lo largo de d (redondeado, para manos, puntas de bota y rodilleras)."""
+    d = Vector(d).normalized(); u = d.cross(ref if abs(d.dot(ref)) < .9 else Vector((1, 0, 0))).normalized(); w = d.cross(u).normalized()
+    try: g = bmesh.ops.create_icosphere(p.bm, subdivisions=sub, radius=1.0)
+    except TypeError: g = bmesh.ops.create_icosphere(p.bm, subdivisions=sub, diameter=1.0)
+    fs = set()
+    for v in g['verts']:
+        co = v.co.normalized() * (1 + random.uniform(-jit, jit))
+        v.co = Vector(c) + d * co.x * largo + u * co.y * ancho + w * co.z * grueso; fs.update(v.link_faces)
+    for f in fs: p._c(f, color)
+
 def construir(E, nombre, arm):
     random.seed(7)
     def H(n): return arm.matrix_world @ arm.data.bones[n].head_local
@@ -76,45 +87,44 @@ def construir(E, nombre, arm):
     hip, cin, pec = W * .44, W * .40, W * .55
     pel, s1, s2, s3, nk = H('pelvis'), H('spine_01'), H('spine_02'), H('spine_03'), H('neck_01')
     def eje(): return (lat, fwd, Z)
-    # ---- pantalon camuflado en la cadera y chaqueta roja encima
+    # ---- pantalon camuflado en la cadera y chaqueta roja encima (radios continuos, sin saltos)
     p.hueso('pelvis')
-    p.tubo([pel + Vector((0, 0, -.12)), pel + Vector((0, 0, .0))], [(hip * .78, hip * 1.0), (hip * 1.0, hip * 1.12)], camo, 8, .015)
-    p.tubo([pel + Vector((0, 0, -.03)), s1], [(hip * 1.08, hip * 1.2), (cin * 1.1, cin * 1.2)], roja, 8, .02)
-    p.hueso('spine_01'); p.tubo([s1, s2], [(cin * 1.1, cin * 1.2), (cin * 1.12, cin * 1.2)], roja, 8, .02)
-    p.hueso('spine_02'); p.tubo([s2, s3], [(cin * 1.12, cin * 1.2), (pec * 1.05, pec * 1.2)], roja, 8, .02)
-    p.hueso('spine_03'); p.tubo([s3, nk], [(pec * 1.05, pec * 1.2), (pec * .7, pec * .82)], roja, 8, .02)
-    # cuello alto de la chaqueta
-    p.hueso('neck_01'); p.tubo([nk + Vector((0, 0, -.04)), nk + Vector((0, 0, .075))], [(.1, .105), (.095, .1)], roja, 8, .015)
-    p.tubo([nk + Vector((0, 0, .0)), H('Head') + Vector((0, 0, -.02))], [(.05, .05), (.045, .045)], piel, 6, .01)
+    p.tubo([pel + Vector((0, 0, -.14)), pel + Vector((0, 0, .0))], [(hip * .8, hip * .95), (hip * 1.05, hip * 1.15)], camo, 10, .012)
+    p.tubo([pel + Vector((0, 0, -.06)), s1], [(hip * 1.12, hip * 1.28), (cin * 1.08, cin * 1.2)], roja, 10, .008)
+    p.hueso('spine_01'); p.tubo([s1, s2], [(cin * 1.08, cin * 1.2), (cin * 1.12, cin * 1.22)], roja, 10, .008)
+    p.hueso('spine_02'); p.tubo([s2, s3], [(cin * 1.12, cin * 1.22), (pec * 1.1, pec * 1.22)], roja, 10, .008)
+    p.hueso('spine_03'); p.tubo([s3, nk + Vector((0, 0, -.02))], [(pec * 1.1, pec * 1.22), (pec * .78, pec * .86)], roja, 10, .008)
+    p.hueso('neck_01'); p.tubo([nk + Vector((0, 0, -.05)), nk + Vector((0, 0, .02)), nk + Vector((0, 0, .11))], [(.11, .12), (.1, .11), (.115, .125)], roja, 10, .008)
+    p.tubo([nk + Vector((0, 0, .0)), H('Head') + Vector((0, 0, -.02))], [(.052, .052), (.047, .047)], piel, 8, .008)
     # ---- hombros, brazos y manos
     for l, sg in (('l', 1), ('r', -1)):
         ua, la, ha = H('upperarm_' + l), H('lowerarm_' + l), H('hand_' + l)
-        p.hueso('clavicle_' + l); p.tubo([nk + lat * sg * .02, ua], [(pec * .42, pec * .42), (pec * .4, pec * .4)], roja, 6, .02)
-        p.hueso('upperarm_' + l); p.tubo([ua - (la - ua) * .05, la], [(.088, .088), (.075, .075)], roja, 8, .02)
-        p.cajao(ua + Vector((0, 0, .075)), eje(), (.12, .14, .02), negro)           # hombrera negra
-        p.hueso('lowerarm_' + l); p.tubo([la, la + (ha - la) * .86], [(.072, .072), (.064, .064)], roja, 8, .02)
-        p.tubo([la + (ha - la) * .84, ha - (ha - la) * .02], [(.046, .046), (.044, .044)], piel, 6, .01)   # muñeca
-        p.tubo([ha - (ha - la) * .1, ha + (ha - la) * .05], [(.057, .057), (.056, .056)], negro, 6, .01)   # pulsera del guante
+        p.hueso('clavicle_' + l); p.tubo([nk + lat * sg * .02, ua], [(pec * .46, pec * .46), (pec * .44, pec * .44)], roja, 8, .01)
+        p.hueso('upperarm_' + l); p.tubo([ua - (la - ua) * .06, la], [(.092, .092), (.078, .078)], roja, 9, .01)
+        elip(p, ua + Vector((0, 0, .07)), lat * sg, .075, .06, .015, negro)                      # hombrera redondeada
+        p.hueso('lowerarm_' + l); p.tubo([la, la + (ha - la) * .86], [(.076, .076), (.066, .066)], roja, 9, .01)
+        p.tubo([la + (ha - la) * .84, ha - (ha - la) * .02], [(.047, .047), (.045, .045)], piel, 7, .008)   # muñeca
+        p.tubo([ha - (ha - la) * .12, ha + (ha - la) * .06], [(.058, .058), (.057, .057)], negro, 8, .008)   # pulsera del guante
         p.hueso('hand_' + l)
-        ex = ejes_hueso(ha, T('hand_' + l), fwd)
-        largo = (T('hand_' + l) - ha).length
-        p.cajao(ha + (T('hand_' + l) - ha) * .5, ex, (.075, .05, largo * 1.5), negro, .85)
-        # pulgar
-        p.cajao(ha + ex[0] * .045 * -sg + ex[1] * .02 + ex[2] * largo * .35, ex, (.025, .03, largo * .7), negro, .8)
+        dh = (T('hand_' + l) - ha).normalized(); largo = (T('hand_' + l) - ha).length
+        elip(p, ha + dh * largo * .45, dh, largo * .75, .05, .028, negro, jit=.03)                           # palma
+        for k, (dy, dz) in enumerate(((.03, .0), (.0, .0), (-.03, .0))):                                    # dedos
+            q0 = ha + dh * largo * .8 + fwd * dy
+            p.tubo([q0, q0 + dh * largo * .55 + Vector((0, 0, -.01 * k))], [(.015, .013), (.011, .009)], negro, 5, .01)
+        p.tubo([ha + dh * largo * .25 + fwd * .03 - Vector((0, 0, .015)), ha + dh * largo * .7 + fwd * .075 - Vector((0, 0, .02))], [(.017, .015), (.012, .01)], negro, 5, .01)  # pulgar
     # ---- piernas: camuflado, rodilleras y botas
     for l, sg in (('l', 1), ('r', -1)):
         th, ca, fo, ba = H('thigh_' + l), H('calf_' + l), H('foot_' + l), H('ball_' + l)
-        p.hueso('thigh_' + l); p.tubo([th + Vector((0, 0, .02)), ca], [(.115, .115), (.092, .092)], camo, 8, .02)
-        p.cajao(th + (ca - th) * .5 + lat * sg * .1 + fwd * .0, eje(), (.05, .1, .17), camo, .9)             # bolsillo cargo
-        p.cajao(th + (ca - th) * .55 + lat * sg * .1 + fwd * .0, eje(), (.055, .105, .02), oliva, 1.0)      # solapa
-        p.hueso('calf_' + l); p.tubo([ca, fo + Vector((0, 0, .1))], [(.092, .092), (.07, .07)], camo, 8, .02)
-        p.cajao(ca + fwd * .085 + Vector((0, 0, .02)), eje(), (.16, .06, .2), negro, .9)                   # rodillera
-        # caña de la bota
-        p.tubo([fo + Vector((0, 0, .17)), fo + Vector((0, 0, -.0))], [(.072, .075), (.08, .085)], E['bota'], 8, .015)
+        p.hueso('thigh_' + l); p.tubo([th + Vector((0, 0, .03)), ca], [(.14, .14), (.105, .105)], camo, 10, .012)
+        p.cajao(th + (ca - th) * .5 + lat * sg * .115, eje(), (.045, .11, .17), camo, .85)                   # bolsillo cargo
+        p.cajao(th + (ca - th) * .6 + lat * sg * .12, eje(), (.05, .115, .02), oliva, 1.0)
+        p.hueso('calf_' + l); p.tubo([ca, fo + Vector((0, 0, .11))], [(.105, .105), (.082, .082)], camo, 10, .012)
+        elip(p, ca + fwd * .08 + Vector((0, 0, .025)), Z, .1, .085, .045, negro, ref=fwd)                    # rodillera redondeada
+        p.tubo([fo + Vector((0, 0, .19)), fo + Vector((0, 0, .0))], [(.085, .09), (.09, .1)], E['bota'], 10, .01)  # caña de la bota
         p.hueso('foot_' + l)
-        p.cajao((fo + ba) / 2 + Vector((0, 0, .015)), ejes_hueso(fo, ba, fwd), (.115, .25, (ba - fo).length + .08), E['bota'], .85)
-        p.cajao((fo + ba) / 2 + Vector((0, 0, -.02)), ejes_hueso(fo, ba, fwd), (.12, .26, .03), negro, 1.0)  # suela
-        p.cajao(fo + (ba - fo) * -.12 + Vector((0, 0, .07)), EJES, (.105, .1, .14), E['bota'], 1.0)
+        dfw = (ba - fo); dfw.z = 0; dfw = dfw.normalized()
+        elip(p, (fo + ba) / 2 + Vector((0, 0, .04)) + dfw * .01, dfw, (ba - fo).length * .75 + .1, .07, .06, E['bota'], sub=1)   # puntera redonda
+        elip(p, (fo + ba) / 2 + Vector((0, 0, -.005)) + dfw * .01, dfw, (ba - fo).length * .75 + .11, .075, .022, negro, sub=1)     # suela
     # ---- cinturon, bolsitas y pistolera
     p.hueso('spine_01'); p.tubo([s1 + Vector((0, 0, -.1)), s1 + Vector((0, 0, -.04))], [(cin * 1.16, cin * 1.26)] * 2, negro, 8, .01)
     p.cajao(pel - lat * hip * 1.2 + fwd * .03 + Vector((0, 0, .03)), eje(), (.07, .1, .13), oliva, .9)       # bolsita en la cadera derecha
@@ -204,14 +214,14 @@ def guardar(nombre, E):
     so = bpy.data.objects.new('suelo', suelo); sc.collection.objects.link(so); so.location = (0, 0, -.005)
     ms = bpy.data.materials.new('s'); ms.use_nodes = True; ms.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.6, .6, .6, 1); so.data.materials.append(ms)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-    cam.location = Vector((0, -4.2, 1.1)); cam.rotation_euler = (Vector((0, 0, .95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    cam.location = Vector((0, 4.2, 1.1)); cam.rotation_euler = (Vector((0, 0, .95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sol = bpy.data.objects.new('sol', bpy.data.lights.new('sol', 'SUN')); sc.collection.objects.link(sol); sol.data.energy = 3; sol.rotation_euler = (.9, -.3, -.5)
     sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.82, .84, .88, 1)
     sc.view_settings.view_transform = 'Standard'
     sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.use_denoising = False
-    sc.render.resolution_x, sc.render.resolution_y = 420, 560
+    sc.render.resolution_x, sc.render.resolution_y = 560, 760
     sc.render.filepath = f'{vis}/{nombre}.png'; bpy.ops.render.render(write_still=True)
-    for suf, loc in (('lado', (-3.6, -2.0, 1.3)), ('espalda', (0, 4.2, 1.1))):
+    for suf, loc in (('lado', (3.6, 2.0, 1.3)), ('espalda', (0, -4.2, 1.1))):
         cam.location = Vector(loc); cam.rotation_euler = (Vector((0, 0, .95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = f'{vis}/{nombre}_{suf}.png'; bpy.ops.render.render(write_still=True)
 
