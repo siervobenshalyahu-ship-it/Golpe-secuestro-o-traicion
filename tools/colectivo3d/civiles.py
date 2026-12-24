@@ -2,6 +2,7 @@
 # Uso (desde la raiz del repo): blender -b -P tools/colectivo3d/civiles.py -- carpeta_glb carpeta_vistas
 import sys
 src = open('tools/colectivo3d/colectivo.py', encoding='utf-8').read().split('\nCOL = dict(')[0]
+ESCALA = 1.16
 exec(compile(src, 'colectivo.py', 'exec'))
 
 def construir_civil(E, nombre, arm):
@@ -54,8 +55,8 @@ def construir_civil(E, nombre, arm):
             p.tubo([ha - (ha - la) * .12, ha], [(.046, .046), (.045, .045)], sk, 7, .006)
         else:
             ms = E['mang']
-            p.tubo_multi([ua - (la - ua) * .06, ua + (la - ua) * ms], [(.098, .1), (.092, .094)], top, ['upperarm_' + l] * 2, 10)
-            p.tubo_multi([ua + (la - ua) * (ms - .06), la, ha - (ha - la) * .08], [(.074, .074), (.065, .065), (.048, .048)], sk, ['upperarm_' + l, 'lowerarm_' + l, 'lowerarm_' + l], 8, .006)
+            p.tubo_multi([ua - (la - ua) * .06, ua + (la - ua) * ms], [(.088, .09), (.082, .084)], top, ['upperarm_' + l] * 2, 10)
+            p.tubo_multi([ua + (la - ua) * (ms - .06), la, ha - (ha - la) * .08], [(.066, .066), (.058, .058), (.044, .044)], sk, ['upperarm_' + l, 'lowerarm_' + l, 'lowerarm_' + l], 8, .006)
         p.hueso('hand_' + l)
         mano(p, ha, T('hand_' + l) - ha, (T('hand_' + l) - ha).length, fwd, sk[0] if isinstance(sk, list) else sk)
         # insignia en la manga (mili / soldado)
@@ -93,14 +94,14 @@ def construir_civil(E, nombre, arm):
             p.cajao(nk + fwd * .09 + Vector((0, 0, -.12)), ex3, (.02, .012, .17), E['cuello'][0])                              # tapeta
         # mochila tricolor
         p.hueso('spine_02')
-        cm = s2 + Vector((0, 0, .02)) - fwd * (cin * 1.2 + .09)
-        p.cajao(cm + Vector((0, 0, -.01)), ex3, (.31, .17, .44), 'c8283a', .86)                                                  # borde rojo
-        p.cajao(cm - fwd * .012 + Vector((0, 0, .0)), ex3, (.27, .17, .4), E['mochila'], .86)
-        p.cajao(cm - fwd * .085 + Vector((0, 0, -.12)), ex3, (.23, .06, .17), 'f1d230', .95)                                    # bolsillo amarillo
-        p.cajao(cm - fwd * .075 + lat * .03 + Vector((0, 0, .13)), ex3, (.2, .03, .09), 'f1d230', .8)                           # solapa amarilla
-        p.cajao(cm + Vector((0, 0, .24)), ex3, (.2, .09, .05), 'c8283a', .8)
+        cm = s2 + Vector((0, 0, .0)) - fwd * (cin * 1.2 + .13)
+        p.cajao(cm + Vector((0, 0, -.01)), ex3, (.38, .24, .52), 'c8283a', .86)                                                  # borde rojo
+        p.cajao(cm - fwd * .012 + Vector((0, 0, .0)), ex3, (.34, .24, .48), E['mochila'], .86)
+        p.cajao(cm - fwd * .115 + Vector((0, 0, -.14)), ex3, (.28, .07, .2), 'f1d230', .95)                                    # bolsillo amarillo
+        p.cajao(cm - fwd * .125 + lat * .03 + Vector((0, 0, .15)), ex3, (.26, .04, .11), 'f1d230', .8)                           # solapa amarilla
+        p.cajao(cm + Vector((0, 0, .29)), ex3, (.26, .12, .06), 'c8283a', .8)
         for sg in (-1, 1):
-            p.cajao(cm + lat * sg * .16 + Vector((0, 0, -.1)) - fwd * .02, ex3, (.05, .1, .16), E['mochila'], .9)                 # bolsillos laterales
+            p.cajao(cm + lat * sg * .2 + Vector((0, 0, -.12)) - fwd * .02, ex3, (.06, .15, .2), E['mochila'], .9)                 # bolsillos laterales
             p.tubo([nk + lat * sg * .075 - fwd * .06 + Vector((0, 0, .02)), nk + lat * sg * .1 + Vector((0, 0, .045)),
                     nk + lat * sg * .09 + fwd * pec * 1.0 + Vector((0, 0, -.04)), s2 + lat * sg * .1 + fwd * cin * 1.18 + Vector((0, 0, .02)), s1 + lat * sg * .11 + fwd * cin * 1.1 + Vector((0, 0, -.06))],
                    [(.027, .009)] * 5, '2b2b30', 4, .0)                                                                         # tirantes
@@ -136,7 +137,7 @@ def construir_civil(E, nombre, arm):
             for k, col in enumerate(('f1d230', '2b4aa8', 'c8283a')):
                 p.cajao(c + Vector((0, 0, .012 - .012 * k)), ex3, (.1, .012, .012), col)                                              # bandera
     # ---- cabeza
-    hd = H('Head'); hl = .34; cen = hd + Vector((0, 0, .085)); CEN = cen
+    hd = H('Head'); hl = .3; cen = hd + Vector((0, 0, .085)); CEN = cen
     p.hueso('Head')
     p.esfera(cen + Vector((0, 0, hl * .04)), hl * .5, sk, (.86, .94, 1.0), .018, 2)
     cara(p, cen, hl, fwd, lat, sk, ojos=True, boca=True, nariz=True)

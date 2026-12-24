@@ -251,6 +251,7 @@ def guardar(nombre, E):
     bs = n['Principled BSDF']; m.node_tree.links.new(at.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = .9
     me.materials.append(m)
     ob.parent = arm
+    ES = globals().get('ESCALA', 1.0); arm.scale = (ES, ES, ES)
     md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
     bpy.ops.object.select_all(action='SELECT')
     ok = False
@@ -266,7 +267,7 @@ def guardar(nombre, E):
     so = bpy.data.objects.new('suelo', suelo); sc.collection.objects.link(so); so.location = (0, 0, -.005)
     ms = bpy.data.materials.new('s'); ms.use_nodes = True; ms.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.6, .6, .6, 1); so.data.materials.append(ms)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-    cam.location = Vector((0, -4.2, 1.1)); cam.rotation_euler = (Vector((0, 0, .95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    cam.location = Vector((0, -4.6, 1.1 * ES)); cam.rotation_euler = (Vector((0, 0, .95 * ES)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sol = bpy.data.objects.new('sol', bpy.data.lights.new('sol', 'SUN')); sc.collection.objects.link(sol); sol.data.energy = 3; sol.rotation_euler = (.9, -.3, -.5)
     sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.82, .84, .88, 1)
     sc.view_settings.view_transform = 'Standard'
@@ -274,13 +275,13 @@ def guardar(nombre, E):
     sc.render.resolution_x, sc.render.resolution_y = 560, 760
     sc.render.filepath = f'{vis}/{nombre}.png'; bpy.ops.render.render(write_still=True)
     cam.data.lens = 50
-    cam.location = Vector(CEN) + Vector((0, -1.5, .02)); cam.rotation_euler = (Vector(CEN) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    cam.location = Vector(CEN) * ES + Vector((0, -1.5, .02)); cam.rotation_euler = (Vector(CEN) * ES - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.resolution_x, sc.render.resolution_y = 640, 640
     sc.render.filepath = f'{vis}/{nombre}_rostro.png'; bpy.ops.render.render(write_still=True)
     cam.data.lens = 50
     sc.render.resolution_x, sc.render.resolution_y = 560, 760
     for suf, loc in (('lado', (-4.2, 0.0, 1.1)), ('espalda', (0, 4.2, 1.1))):
-        cam.location = Vector(loc); cam.rotation_euler = (Vector((0, 0, .95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        cam.location = Vector(loc); cam.rotation_euler = (Vector((0, 0, .95 * ES)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = f'{vis}/{nombre}_{suf}.png'; bpy.ops.render.render(write_still=True)
 
 
