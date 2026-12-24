@@ -15,6 +15,7 @@ jobs:
         run: |
           xvfb-run -a blender -b -P tools/colectivo3d/colectivo.py -- assets/personajes tools/colectivo3d/vistas 2>&1 | tail -30
           xvfb-run -a blender -b -P tools/colectivo3d/negros.py -- assets/personajes tools/colectivo3d/vistas 2>&1 | tail -40
+          xvfb-run -a blender -b -P tools/colectivo3d/civiles.py -- assets/personajes tools/colectivo3d/vistas 2>&1 | tail -60
       - name: Guardar en el repositorio
         run: |
           git config user.name "github-actions"
