@@ -1,5 +1,6 @@
 # Blender headless: convierte los OBJ gratuitos a GLB livianos (sin texturas, colores planos, rotores separados).
-import bpy, sys, os, math
+import bpy, sys, os, math, traceback, functools
+print = functools.partial(print, flush=True)
 from mathutils import Vector
 args = sys.argv[sys.argv.index('--') + 1:]
 ent, sal, vis = args
@@ -43,7 +44,7 @@ def colorear(o, col):
 
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
-for nombre, (arch, modo, medida, maxt, col, borrar) in MOD.items():
+def procesar(nombre, arch, modo, medida, maxt, col, borrar):
     limpiar()
     importar(f'{ent}/{arch}')
     for o in list(bpy.data.objects):
@@ -52,6 +53,7 @@ for nombre, (arch, modo, medida, maxt, col, borrar) in MOD.items():
     total = sum(tris(o) for o in mallas)
     print(nombre, 'mallas', [(o.name, tris(o)) for o in mallas])
     for o in mallas:
+        print('malla', o.name, flush=True)
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
@@ -88,4 +90,9 @@ for nombre, (arch, modo, medida, maxt, col, borrar) in MOD.items():
         if suf != 'arriba':
             cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Z').to_euler()
         sc.render.filepath = f'{vis}/{nombre}_{suf}.png'; bpy.ops.render.render(write_still=True)
-# 
+
+for nombre, v in MOD.items():
+    try:
+        procesar(nombre, *v)
+    except Exception:
+        print('FALLO', nombre); traceback.print_exc()
