@@ -77,7 +77,11 @@ func _title_and_select() -> void:
 ## Recorrido libre por Caracas real. Las zonas se cargan y se sueltan según dónde estés.
 func _caracas_libre() -> void:
 	var prot: Dictionary = prots[ORDER[0]]
+	var sitio: int = await ui.ask("Caracas abierta", "¿Dónde quieres empezar?\n\nLa ciudad es real: 4 x 4 km con relieve. Se carga por zonas mientras caminas.",
+		["Plaza Bolívar (centro)", "Cuartel de la Montaña 4F (23 de Enero)"])
 	world = CityWorld.new()
+	if sitio == 1:
+		world.inicio_caracas = Caracas.SPAWN_CUARTEL
 	add_child(world)
 	world.build(chapters[0]["env"], prot, "caracas", 0)
 	var player: Player = world.player

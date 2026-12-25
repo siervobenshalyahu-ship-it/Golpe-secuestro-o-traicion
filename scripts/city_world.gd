@@ -35,6 +35,7 @@ var lugar := "barrio"
 var salida_pos := Vector3(18.0, 0.0, 0.0)
 var antiaereos: Array = []
 var caracas_nodo: Caracas = null
+var inicio_caracas := Vector3(9.8, 62.6, -32.9)
 
 
 func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: int = 0) -> void:
@@ -48,7 +49,7 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 	player.position = Vector3(0, 0.1, 0)
 	player.yaw = rng.randf() * TAU
 	if caracas_nodo != null:
-		player.position = Caracas.SPAWN
+		player.position = inicio_caracas
 		caracas_nodo.objetivo = player
 
 
@@ -59,7 +60,7 @@ func _construir(n_aa: int) -> void:
 		caracas_nodo = Caracas.new()
 		caracas_nodo.name = "Caracas"
 		add_child(caracas_nodo)
-		caracas_nodo.cargar_inicial(Caracas.SPAWN)
+		caracas_nodo.cargar_inicial(inicio_caracas)
 		return
 	_build_ground()
 	_build_city()

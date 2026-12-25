@@ -11,6 +11,7 @@ const RUTA := "res://assets/caracas/t_%d_%d.glb"
 const CARGAR_RADIO := 1     # 1 = las 9 zonas alrededor (3 x 3)
 const SOLTAR_RADIO := 2
 const SPAWN := Vector3(9.8, 62.6, -32.9)   # una calle junto a la Plaza Bolívar
+const SPAWN_CUARTEL := Vector3(-1428.1, 115.0, -109.2)   # calle junto al Cuartel de la Montaña 4F (10.5073, -66.9268)
 
 var objetivo: Node3D = null
 var cargadas: Dictionary = {}
