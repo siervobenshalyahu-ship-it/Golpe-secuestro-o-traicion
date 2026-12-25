@@ -1,6 +1,9 @@
 name: Modelos externos a GLB (Blender)
 on:
   workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/modelos_ext/*.py', 'tools/modelos_ext/*.obj']
 permissions:
   contents: write
 jobs:
