@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Blender
-        run: sudo apt-get update && sudo apt-get install -y blender xvfb libegl1 libgl1 libgl1-mesa-dri libglx-mesa0
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb libegl1 libgl1 libgl1-mesa-dri libglx-mesa0
       - name: Convertir
         run: xvfb-run -a blender -b -P tools/modelos_ext/convertir.py -- tools/modelos_ext assets/vehiculos tools/modelos_ext/vistas 2>&1 > convertir.log 2>&1; grep -E "malla|EXPORT|FALLO|Error|Trace|File|line" convertir.log | tail -60
       - name: Guardar en la misma rama
