@@ -70,6 +70,12 @@ jobs:
             exit 1
           fi
           printf '%s' "$CHAMOS_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/chamos.keystore"
+          # Quita espacios y saltos de línea sobrantes al pegar los secretos
+          AL=$(printf '%s' "$CHAMOS_KEY_ALIAS" | tr -d '\r\n \t')
+          SPW=$(printf '%s' "$CHAMOS_STORE_PASSWORD" | tr -d '\r\n')
+          echo "AL_LIMPIO=$AL" >> "$GITHUB_ENV"
+          echo "SP_LIMPIA=$SPW" >> "$GITHUB_ENV"
+          CHAMOS_KEY_ALIAS="$AL"; CHAMOS_STORE_PASSWORD="$SPW"
           # Huella digital oficial = SHA-256 del certificado de firma (dato público, no es secreto)
           H=$(keytool -list -v -keystore "$GITHUB_WORKSPACE/chamos.keystore" -alias "$CHAMOS_KEY_ALIAS" -storepass "$CHAMOS_STORE_PASSWORD" 2>/dev/null | grep -m1 "SHA256:" | sed 's/.*SHA256: *//')
           printf 'class_name Huella\nconst SHA256 := "%s"\n' "$H" > scripts/huella.gd
@@ -97,8 +103,8 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/chamos.keystore
-          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.CHAMOS_KEY_ALIAS }}
-          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.CHAMOS_STORE_PASSWORD }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ env.AL_LIMPIO }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ env.SP_LIMPIA }}
         run: |
           godot --headless --verbose --export-release "Android" build/golpe.apk
           ls -la build
