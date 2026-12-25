@@ -1,0 +1,23 @@
+name: Modelos externos a GLB (Blender)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convertir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blender
+        run: sudo apt-get update && sudo apt-get install -y blender xvfb libegl1 libgl1 libgl1-mesa-dri libglx-mesa0
+      - name: Convertir
+        run: xvfb-run -a blender -b -P tools/modelos_ext/convertir.py -- tools/modelos_ext assets/vehiculos tools/modelos_ext/vistas 2>&1 | grep -v "^Warning" | tail -60
+      - name: Guardar en la misma rama
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A assets/vehiculos tools/modelos_ext/vistas
+          git commit -m "Modelos externos convertidos a GLB" || echo "sin cambios"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push origin HEAD:${{ github.ref_name }}
