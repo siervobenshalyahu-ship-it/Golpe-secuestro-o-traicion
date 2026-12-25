@@ -188,6 +188,13 @@ func _build_environment() -> void:
 	e.fog_light_color = env_data["fog"]
 	e.fog_density = float(env_data["fog_density"])
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if lugar == "caracas":
+		# Más contraste y color para la ciudad abierta: menos luz ambiental, niebla suave y ajuste de imagen
+		e.ambient_light_energy = 0.7
+		e.fog_density = minf(float(env_data["fog_density"]), 0.004)
+		e.adjustment_enabled = true
+		e.adjustment_contrast = 1.1
+		e.adjustment_saturation = 1.2
 	we.environment = e
 	add_child(we)
 
@@ -199,7 +206,7 @@ func _build_environment() -> void:
 		# La luna esta donde esta la luz: se calcula la direccion hacia ella
 		sun.rotation_degrees = Vector3(-40.0, 215.0, 0.0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_max_distance = 260.0 if lugar == "caracas" else 90.0
 	add_child(sun)
 	if noche:
 		_crear_noche(sun)

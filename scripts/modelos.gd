@@ -328,7 +328,8 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 	if completo:
 		var mc := StandardMaterial3D.new()
 		mc.vertex_color_use_as_albedo = true
-		mc.roughness = 0.9
+		mc.roughness = 0.92
+		mc.metallic_specular = 0.15
 		ropa = mc
 	for mi in esc.find_children("*", "MeshInstance3D", true, false):
 		var nm: String = str(mi.name)
