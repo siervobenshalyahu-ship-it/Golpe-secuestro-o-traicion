@@ -79,6 +79,48 @@ func _mat(c: Color, em: float = 0.0, metal: float = 0.0) -> StandardMaterial3D:
 	return m
 
 
+func _drone_glb() -> bool:
+	var m: Node3D = Modelos.vehiculo("dron")
+	if m == null:
+		return false
+	add_child(m)
+	m.position = Vector3(0, -0.1, 0)
+	var lm := SphereMesh.new()
+	lm.radius = 0.06
+	lm.height = 0.12
+	luz_mat = _mat(Color(0.2, 0.6, 1.0), 4.0)
+	luz = _add_mesh(lm, Vector3(0, 0.2, 0.0), luz_mat)
+	return true
+
+
+## Helicoptero de combate con el modelo gratuito (rotor girando) y soldados en los patines.
+func _heli_glb() -> bool:
+	var m: Node3D = Modelos.vehiculo("heli_chopper")
+	if m == null:
+		return false
+	m.scale = Vector3(0.85, 0.85, 0.85)
+	m.position = Vector3(0, -1.2, 0.8)
+	add_child(m)
+	var rot: Node3D = Modelos.rotor_principal(m)
+	if rot != null:
+		spinners.append(rot)
+	var lm := SphereMesh.new()
+	lm.radius = 0.15
+	lm.height = 0.3
+	luz_mat = _mat(Color(1.0, 0.2, 0.2), 4.0)
+	luz = _add_mesh(lm, Vector3(0, 1.9, 0), luz_mat)
+	for lado in [-1.0, 1.0]:
+		var sold: Node3D = Modelos.humano(Color(0.16, 0.17, 0.19), "Mercenario", "r")
+		if sold != null:
+			sold.scale = Vector3(0.85, 0.85, 0.85)
+			sold.position = Vector3(lado * 1.2, -1.05, 0.5)
+			sold.rotation_degrees.y = -90.0 * lado
+			add_child(sold)
+			Modelos.anim(sold, "Pistol_Idle", 0.0)
+			soldados.append(sold)
+	return true
+
+
 func _build() -> void:
 	var cs := CollisionShape3D.new()
 	var sh := SphereShape3D.new()
@@ -94,7 +136,11 @@ func _build() -> void:
 	var plate: StandardMaterial3D = _mat(Color(0.3, 0.32, 0.36), 0.0, 0.6)
 	var red: StandardMaterial3D = _mat(Color(1.0, 0.1, 0.1), 3.0)
 
-	if kind == "drone":
+	if kind == "drone" and _drone_glb():
+		pass
+	elif kind == "heli" and _heli_glb():
+		pass
+	elif kind == "drone":
 		var body := BoxMesh.new()
 		body.size = Vector3(0.9, 0.22, 0.9)
 		_add_mesh(body, Vector3.ZERO, grey)

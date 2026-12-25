@@ -53,6 +53,23 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 		caracas_nodo.objetivo = player
 
 
+## Helicópteros (Bell y EC135) y un dron patrullan el cielo de Caracas.
+func _poblar_aire() -> void:
+	if player == null:
+		return
+	var lista := [["heli_bell", 0.9, PI, 170.0, 85.0, 0.10, 0.0], ["heli_chopper", 0.9, 0.0, 230.0, 110.0, -0.08, 2.5], ["dron", 2.0, 0.0, 38.0, 16.0, 0.35, 1.0]]
+	for d in lista:
+		var pa: PatrullaAerea = PatrullaAerea.crear(str(d[0]), float(d[1]), float(d[2]))
+		if pa == null:
+			continue
+		pa.centro = player
+		pa.radio = float(d[3])
+		pa.altura = float(d[4])
+		pa.vel = float(d[5])
+		pa.ang = float(d[6])
+		add_child(pa)
+
+
 func _construir(n_aa: int) -> void:
 	_build_environment()
 	if lugar == "caracas":
@@ -61,6 +78,7 @@ func _construir(n_aa: int) -> void:
 		caracas_nodo.name = "Caracas"
 		add_child(caracas_nodo)
 		caracas_nodo.cargar_inicial(inicio_caracas)
+		call_deferred("_poblar_aire")
 		return
 	_build_ground()
 	_build_city()

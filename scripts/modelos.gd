@@ -20,6 +20,26 @@ static func cargar(ruta: String) -> Node3D:
 	return ps.instantiate() as Node3D
 
 
+## Vehiculo gratuito convertido (res://assets/vehiculos/<nombre>.glb); null si no esta.
+static func vehiculo(nombre: String) -> Node3D:
+	return cargar("res://assets/vehiculos/%s.glb" % nombre)
+
+
+## El rotor principal: la pieza "rotor"/"baling" de mayor extension horizontal.
+static func rotor_principal(raiz: Node) -> Node3D:
+	var mejor: Node3D = null
+	var mx := 0.0
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(mi.name).to_lower()
+		if nm.contains("rotor") or nm.contains("baling"):
+			var a: AABB = (mi as MeshInstance3D).get_aabb()
+			var ext: float = maxf(a.size.x, a.size.z)
+			if ext > mx:
+				mx = ext
+				mejor = mi
+	return mejor
+
+
 ## Caja que envuelve todas las mallas del modelo, en el espacio del propio modelo.
 static func caja(n: Node3D) -> AABB:
 	var res := AABB()

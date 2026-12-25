@@ -75,6 +75,50 @@ func _init() -> void:
 	mat_edif = ShaderMaterial.new()
 	mat_edif.shader = sh
 	mat_edif.set_shader_parameter("ventanas", 1.0)
+	_preparar_farolas()
+
+
+var farolas_datos: Dictionary = {}
+var farola_partes: Array = []
+
+
+func _preparar_farolas() -> void:
+	var f := "res://assets/caracas/farolas.json"
+	if FileAccess.file_exists(f):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(f))
+		if j is Dictionary:
+			farolas_datos = j
+	var raiz: Node3D = Modelos.vehiculo("farola")
+	if raiz == null:
+		return
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != raiz:
+			t = (n as Node3D).transform * t
+			n = n.get_parent()
+		farola_partes.append({"mesh": (mi as MeshInstance3D).mesh, "xf": t})
+	raiz.free()
+
+
+func _poner_farolas(k: Vector2i, zona: Node3D) -> void:
+	var lst: Array = farolas_datos.get("%d_%d" % [k.x, k.y], [])
+	if lst.is_empty():
+		return
+	for parte in farola_partes:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = parte["mesh"]
+		mm.instance_count = lst.size()
+		for i in lst.size():
+			var q: Array = lst[i]
+			var yaw: float = float((int(q[0] * 7.0) + int(q[2] * 13.0)) % 4) * (PI * 0.5)
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw), Vector3(q[0], q[1], q[2])) * (parte["xf"] as Transform3D))
+		var inst := MultiMeshInstance3D.new()
+		inst.multimesh = mm
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		inst.visibility_range_end = 180.0
+		zona.add_child(inst)
 
 
 func _clave(p: Vector3) -> Vector2i:
@@ -152,5 +196,6 @@ func _montar(k: Vector2i, ps: PackedScene) -> void:
 			m.create_trimesh_collision()
 		else:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_poner_farolas(k, zona)
 	add_child(zona)
 	cargadas[k] = zona
