@@ -82,7 +82,7 @@ jobs:
           SP: ${{ secrets.CHAMOS_STORE_PASSWORD }}
           KP: ${{ secrets.CHAMOS_KEY_PASSWORD }}
         run: |
-          ls -la chamos.keystore; file chamos.keystore
+          ls -la chamos.keystore
           echo "== contraseña de almacén == clave igual: $([ "$SP" = "$KP" ] && echo si || echo NO)"
           echo "== tipos de almacén =="
           keytool -list -keystore chamos.keystore -storepass "$SP" 2>&1 | sed "s/$A/<alias>/g" | head -8 || true
