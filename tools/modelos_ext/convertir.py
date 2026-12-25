@@ -88,3 +88,4 @@ for nombre, (arch, modo, medida, maxt, col, borrar) in MOD.items():
         if suf != 'arriba':
             cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Z').to_euler()
         sc.render.filepath = f'{vis}/{nombre}_{suf}.png'; bpy.ops.render.render(write_still=True)
+# 
