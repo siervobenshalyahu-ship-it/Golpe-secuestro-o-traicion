@@ -74,7 +74,7 @@ def procesar(nombre, arch, modo, medida, maxt, col, borrar):
         if any(k in o.name.lower() for k in ('rotor', 'baling')):
             bpy.context.view_layer.objects.active = o
             bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
-            bpy.ops.object.origin_set(type='ORIGIN_GEOM', center='BOUNDS')
+            bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.export_scene.gltf(filepath=f'{sal}/{nombre}.glb', export_format='GLB', export_image_format='NONE', export_animations=False)
     print('EXPORTADO', nombre, sum(tris(o) for o in mallas), 'tris', [(o.name, tuple(round(v, 2) for v in o.dimensions)) for o in mallas])
