@@ -1,6 +1,6 @@
 class_name Caracas
 extends Node3D
-## Caracas real (4 x 4 km, centro en la Plaza Bolívar) cortada en 64 zonas de 500 m.
+## Caracas real con relieve (4 x 4 km, centro en la Plaza Bolívar) cortada en 64 zonas de 500 m.
 ## Solo se cargan las zonas cercanas al jugador y se sueltan las lejanas, para que el teléfono no se ahogue.
 ## Datos del mapa: © OpenStreetMap (ODbL). Elevación: Copernicus DEM GLO-30 (© DLR e.V. y Airbus). Modelo: TerraPrinter.
 
@@ -10,7 +10,7 @@ const L := 4000.0
 const RUTA := "res://assets/caracas/t_%d_%d.glb"
 const CARGAR_RADIO := 1     # 1 = las 9 zonas alrededor (3 x 3)
 const SOLTAR_RADIO := 2
-const SPAWN := Vector3(9.8, 0.2, -32.9)   # una calle junto a la Plaza Bolívar
+const SPAWN := Vector3(9.8, 62.6, -32.9)   # una calle junto a la Plaza Bolívar
 
 var objetivo: Node3D = null
 var cargadas: Dictionary = {}
@@ -50,7 +50,7 @@ func _process(_delta: float) -> void:
 	if objetivo == null or not is_instance_valid(objetivo):
 		return
 	var gp: Vector3 = objetivo.global_position
-	if gp.y < -20.0:
+	if gp.y < -40.0:
 		objetivo.global_position = SPAWN
 	elif absf(gp.x) > L * 0.5 - 6.0 or absf(gp.z) > L * 0.5 - 6.0:
 		objetivo.global_position = Vector3(clampf(gp.x, -L * 0.5 + 8.0, L * 0.5 - 8.0), gp.y, clampf(gp.z, -L * 0.5 + 8.0, L * 0.5 - 8.0))
@@ -97,20 +97,9 @@ func _montar(k: Vector2i, ps: PackedScene) -> void:
 		var m := mi as MeshInstance3D
 		m.material_override = mat
 		var nm: String = str(m.name)
-		if nm.begins_with("Edificios"):
+		if nm.begins_with("Edificios") or nm.begins_with("Terreno"):
 			m.create_trimesh_collision()
-		elif nm.begins_with("Arboles"):
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Suelo plano que sostiene al jugador
-	var cuerpo := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var caja := BoxShape3D.new()
-	caja.size = Vector3(T, 1.0, T)
-	cs.shape = caja
-	cs.position = Vector3(0, -0.5, 0)
-	cuerpo.add_child(cs)
-	zona.add_child(cuerpo)
 	add_child(zona)
 	cargadas[k] = zona

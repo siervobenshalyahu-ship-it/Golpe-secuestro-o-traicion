@@ -1,5 +1,5 @@
 import json,struct,numpy as np
-F="/mnt/user-data/attachments/c06c9a89-e77a-5056-b4eb-9aeb92a57944/d1509234-caracas-terraprinter.com.glb"
+F="/mnt/user-data/attachments/c06c9a89-e77a-5056-b4eb-9aeb92a57944/027773f8-caracas-terraprinter.com_1.glb"
 def cargar():
     f=open(F,'rb').read()
     cl,ct=struct.unpack('<II',f[12:20]); j=json.loads(f[20:20+cl])
