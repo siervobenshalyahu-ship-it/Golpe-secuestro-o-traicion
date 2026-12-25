@@ -22,5 +22,5 @@ jobs:
           git config user.email "actions@github.com"
           git add -A assets/personajes/*_rig.glb tools/colectivo3d/vistas
           git commit -m "Colectivo 3D generado con Blender" || echo "sin cambios"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git pull --rebase origin ${{ github.ref_name }}
+          git push origin HEAD:${{ github.ref_name }}
