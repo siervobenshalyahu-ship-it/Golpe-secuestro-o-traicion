@@ -244,8 +244,21 @@ def guardar(nombre, E):
         c = lin(cols[pol.index])
         for li in pol.loop_indices: ca.data[li].color = (*c, 1)
     ob = bpy.data.objects.new(nombre, me); bpy.context.collection.objects.link(ob)
+    grupos = {}
     for h, a, b in p.rangos:
-        vg = ob.vertex_groups.new(name=h); vg.add(list(range(a, b)), 1.0, 'REPLACE')
+        vg = grupos.get(h) or ob.vertex_groups.new(name=h); grupos[h] = vg; vg.add(list(range(a, b)), 1.0, 'REPLACE')
+    # Todo vertice sin hueso se ata al hueso del vertice asignado mas cercano (si no, queda fijo en pose T)
+    from mathutils import kdtree
+    asig = {}
+    for h, a, b in p.rangos:
+        for i in range(a, b): asig[i] = h
+    kd = kdtree.KDTree(len(asig)); ids = list(asig)
+    for k, i in enumerate(ids): kd.insert(me.vertices[i].co, k)
+    kd.balance(); sueltos = 0
+    for v in me.vertices:
+        if v.index in asig: continue
+        co, k, d = kd.find(v.co); grupos[asig[ids[k]]].add([v.index], 1.0, 'REPLACE'); sueltos += 1
+    print('vertices sin hueso reasignados:', sueltos)
     m = bpy.data.materials.new('vc'); m.use_nodes = True
     n = m.node_tree.nodes; at = n.new('ShaderNodeAttribute'); at.attribute_name = 'Col'
     bs = n['Principled BSDF']; m.node_tree.links.new(at.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = .9
