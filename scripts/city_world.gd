@@ -206,7 +206,7 @@ func _build_environment() -> void:
 		# La luna esta donde esta la luz: se calcula la direccion hacia ella
 		sun.rotation_degrees = Vector3(-40.0, 215.0, 0.0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 260.0 if lugar == "caracas" else 90.0
+	sun.directional_shadow_max_distance = 110.0 if lugar == "caracas" else 90.0
 	add_child(sun)
 	if noche:
 		_crear_noche(sun)
@@ -817,12 +817,12 @@ func _process(delta: float) -> void:
 	_actualizar_botiquines(delta)
 	if bool(env_data.get("noche", false)):
 		_actualizar_noche(delta)
-	if not idle:
+	if not idle and lugar != "caracas":
 		avion_t -= delta
 		if avion_t <= 0.0:
 			avion_t = rng.randf_range(24.0, 40.0)
 			_lanzar_aviones()
-	if not idle:
+	if not idle and lugar != "caracas":
 		amb_t -= delta
 		if amb_t <= 0.0:
 			amb_t = rng.randf_range(0.3, 0.9)
@@ -832,7 +832,7 @@ func _process(delta: float) -> void:
 		var l: OmniLight3D = flicker_lights[i]
 		l.light_energy = 1.8 + sin(tms + float(i) * 2.0) * 0.4 + rng.randf_range(-0.15, 0.15)
 	var blasts: float = float(env_data.get("blasts", 0.0))
-	if blasts > 0.0:
+	if blasts > 0.0 and lugar != "caracas":
 		blast_t -= delta
 		if blast_t <= 0.0:
 			blast_t = blasts * rng.randf_range(0.6, 1.4)

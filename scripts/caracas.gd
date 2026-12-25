@@ -40,7 +40,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 base = pow(vc.rgb, vec3(2.2));
-	float grano = ruido(wpos.xz * 0.7) * 0.5 + ruido(wpos.xz * 3.3) * 0.5;
+	float grano = ruido(wpos.xz * 0.9);
 	base *= 0.86 + 0.28 * grano;
 	float rough = 0.95;
 	if (ventanas > 0.5) {
@@ -57,7 +57,7 @@ void fragment() {
 		base *= 1.0 + pared * (1.0 - step(0.08, f.y)) * 0.3;
 		rough = mix(0.95, 0.2, ven);
 		// manchas de lluvia en las paredes
-		base *= 1.0 - pared * 0.18 * ruido(vec2(tramo * 0.9, wpos.y * 0.12));
+		base *= 1.0 - pared * 0.12 * h21(vec2(floor(tramo * 0.3), floor(wpos.y * 0.1)));
 	}
 	ALBEDO = base;
 	ROUGHNESS = rough;

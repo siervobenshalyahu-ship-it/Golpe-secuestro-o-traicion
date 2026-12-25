@@ -106,9 +106,12 @@ func _caracas_libre() -> void:
 	btn.text = "Salir"
 	btn.add_theme_font_size_override("font_size", 24)
 	btn.custom_minimum_size = Vector2(150, 64)
-	btn.position = Vector2(20, 120)
+	btn.position = Vector2(20, 150)
 	btn.pressed.connect(func(): fin["salir"] = true)
 	capa.add_child(btn)
+	var mini := Minimapa.new()
+	mini.objetivo = player
+	capa.add_child(mini)
 	while not bool(fin["salir"]):
 		await get_tree().process_frame
 	touch.active = false

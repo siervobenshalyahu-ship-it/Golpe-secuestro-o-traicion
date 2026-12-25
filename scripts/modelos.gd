@@ -177,7 +177,15 @@ static func _tricolor(ancho: float, alto: float, fondo: float) -> Node3D:
 
 
 ## Copia las animaciones del maniqui al esqueleto del personaje (mismos huesos), ajustando las rutas.
-static func _biblioteca(ruta: String) -> AnimationLibrary:
+static func _rest_mundo(sk: Skeleton3D, i: int) -> Basis:
+	var b := Basis.IDENTITY
+	while i >= 0:
+		b = sk.get_bone_rest(i).basis * b
+		i = sk.get_bone_parent(i)
+	return b
+
+
+static func _biblioteca(ruta: String, skel_o: Skeleton3D = null) -> AnimationLibrary:
 	if _biblio != null and _biblio_ruta == ruta:
 		return _biblio
 	var man: Node3D = cargar(MANIQUI)
@@ -196,6 +204,22 @@ static func _biblioteca(ruta: String) -> AnimationLibrary:
 			var tp: String = str(a.track_get_path(t))
 			if tp.begins_with(pref):
 				a.track_set_path(t, NodePath(ruta + tp.substr(pref.length())))
+				# Reposo distinto entre maniqui y personaje: q = Wo(p)^-1 Wm(p) q_m Wm(b)^-1 Wo(b)
+				if skel_o != null and a.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+					var hueso := String(NodePath(tp).get_concatenated_subnames())
+					var ib := sk_m.find_bone(hueso)
+					var io := skel_o.find_bone(hueso)
+					if ib >= 0 and io >= 0:
+						var pm := sk_m.get_bone_parent(ib)
+						var po := skel_o.get_bone_parent(io)
+						var wpm := _rest_mundo(sk_m, pm) if pm >= 0 else Basis.IDENTITY
+						var wpo := _rest_mundo(skel_o, po) if po >= 0 else Basis.IDENTITY
+						var izq := wpo.inverse() * wpm
+						var der := _rest_mundo(sk_m, ib).inverse() * _rest_mundo(skel_o, io)
+						for k in a.track_get_key_count(t):
+							var q: Quaternion = a.track_get_key_value(t, k)
+							var r := izq * Basis(q) * der
+							a.track_set_key_value(t, k, r.get_rotation_quaternion())
 		lib.add_animation(nombre, a)
 	man.free()
 	_biblio = lib
@@ -204,7 +228,7 @@ static func _biblioteca(ruta: String) -> AnimationLibrary:
 
 
 static func _animar(esc: Node3D, skel: Skeleton3D) -> AnimationPlayer:
-	var lib: AnimationLibrary = _biblioteca(str(esc.get_path_to(skel)))
+	var lib: AnimationLibrary = _biblioteca(str(esc.get_path_to(skel)), skel)
 	if lib == null:
 		return null
 	var ap := AnimationPlayer.new()
