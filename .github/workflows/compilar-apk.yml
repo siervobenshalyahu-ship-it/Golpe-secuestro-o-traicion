@@ -116,7 +116,7 @@ jobs:
           path: build/golpe.apk
 
       - name: Subir el APK a la página de Chamos (descarga pública)
-        if: env.CHAMOS_RELEASE_TOKEN != ''
+        if: env.CHAMOS_RELEASE_TOKEN != '' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           repository: siervobenshalyahu-ship-it/Chamos
@@ -128,9 +128,20 @@ jobs:
           files: build/golpe.apk
 
       - name: Publicar el APK en una descarga fija
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-ultimo
           name: APK más reciente
+          prerelease: true
+          files: build/golpe.apk
+
+      - name: Versión de prueba (solo ramas de prueba, no toca la página de Chamos)
+        if: github.ref != 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: prueba
+          name: Versión de prueba
+          body: APK de prueba de la rama ${{ github.ref_name }}. build ${{ github.run_number }}
           prerelease: true
           files: build/golpe.apk
