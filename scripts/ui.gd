@@ -220,6 +220,8 @@ func acerca_de() -> void:
 		["m", "Huella SHA-256 del certificado con que se firma esta app. Si la que ves en tu teléfono no coincide con la publicada en la página de Chamos, esa copia no es la oficial."],
 		["f", huella],
 		["m", "Se descarga solo desde la página de Chamos."],
+		["h", "MAPA DE CARACAS"],
+		["m", "Datos del mapa © colaboradores de OpenStreetMap (ODbL). Elevación: Copernicus DEM GLO-30 (© DLR e.V. y Airbus). Modelo hecho con TerraPrinter (terraprinter.com)."],
 	]
 	for fl in filas:
 		var l := Label.new()

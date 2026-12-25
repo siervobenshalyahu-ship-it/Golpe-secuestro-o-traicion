@@ -43,7 +43,7 @@ func _title_and_select() -> void:
 	while true:
 		var op: int = await ui.ask("GOLPE, SECUESTRO O TRAICIÓN",
 			"Obra de ficción inspirada en hechos reales.\nLos personajes y diálogos son inventados. El poder se representa con cargos: el Presidente, la Presidenta Encargada, el Comandante en Jefe.\n\nSiete capítulos. El tiempo pasa entre uno y otro. Cada decisión reescribe lo que viene.",
-			["Comenzar", "Ver la introducción", "Créditos", "Acerca de"], "black")
+			["Comenzar", "Ver la introducción", "Créditos", "Acerca de", "Caracas abierta (explorar)"], "black")
 		if op == 0:
 			break
 		if op == 2:
@@ -51,6 +51,9 @@ func _title_and_select() -> void:
 			continue
 		if op == 3:
 			await ui.acerca_de()
+			continue
+		if op == 4:
+			await _caracas_libre()
 			continue
 		await ui.intro_video()
 	var opts: Array = []
@@ -68,6 +71,50 @@ func _title_and_select() -> void:
 	var di: int = await ui.ask("Dificultad", dbody, dopts)
 	GameState.reset(str(ORDER[idx]))
 	GameState.dificultad = di
+
+
+# ------------------------------------------------------------------ Caracas abierta
+## Recorrido libre por Caracas real. Las zonas se cargan y se sueltan según dónde estés.
+func _caracas_libre() -> void:
+	var prot: Dictionary = prots[ORDER[0]]
+	world = CityWorld.new()
+	add_child(world)
+	world.build(chapters[0]["env"], prot, "caracas", 0)
+	var player: Player = world.player
+	var fin := {"salir": false}
+	player.died.connect(func(): fin["salir"] = true)
+	player.hp_changed.connect(hud.set_hp)
+	player.estado.connect(hud.set_estado)
+	player.damaged.connect(hud.flash)
+	hud.visible = true
+	touch.visible = true
+	touch.bind(player)
+	touch.active = true
+	player.controls_enabled = true
+	world.idle = false
+	hud.set_title("Caracas abierta · explora la ciudad")
+	hud.set_hp(player.hp, player.max_hp)
+	hud.set_estado(player.armor, player.ammo, player.misiles)
+	var capa := CanvasLayer.new()
+	capa.layer = 60
+	add_child(capa)
+	var btn := Button.new()
+	btn.text = "Salir"
+	btn.add_theme_font_size_override("font_size", 24)
+	btn.custom_minimum_size = Vector2(150, 64)
+	btn.position = Vector2(20, 120)
+	btn.pressed.connect(func(): fin["salir"] = true)
+	capa.add_child(btn)
+	while not bool(fin["salir"]):
+		await get_tree().process_frame
+	touch.active = false
+	touch.release_all()
+	touch.visible = false
+	hud.visible = false
+	player.controls_enabled = false
+	capa.queue_free()
+	world.queue_free()
+	world = null
 
 
 # ------------------------------------------------------------------ capítulo
