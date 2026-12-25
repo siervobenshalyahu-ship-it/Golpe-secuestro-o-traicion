@@ -75,6 +75,22 @@ jobs:
           printf 'class_name Huella\nconst SHA256 := "%s"\n' "$H" > scripts/huella.gd
           echo "Huella del certificado: $H"
 
+      - name: Diagnóstico de la firma (sin mostrar secretos)
+        continue-on-error: true
+        env:
+          A: ${{ secrets.CHAMOS_KEY_ALIAS }}
+          SP: ${{ secrets.CHAMOS_STORE_PASSWORD }}
+          KP: ${{ secrets.CHAMOS_KEY_PASSWORD }}
+        run: |
+          ls -la chamos.keystore; file chamos.keystore
+          echo "== contraseña de almacén == clave igual: $([ "$SP" = "$KP" ] && echo si || echo NO)"
+          echo "== tipos de almacén =="
+          keytool -list -keystore chamos.keystore -storepass "$SP" 2>&1 | sed "s/$A/<alias>/g" | head -8 || true
+          echo "== alias existe: =="
+          keytool -list -keystore chamos.keystore -storepass "$SP" -alias "$A" 2>&1 | head -3 | sed "s/$A/<alias>/g" || true
+          echo "== clave abre: =="
+          keytool -keypasswd -keystore chamos.keystore -storepass "$SP" -alias "$A" -keypass "$KP" -new "$KP" 2>&1 | head -3 || true
+
       - name: Exportar el APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
