@@ -60,11 +60,12 @@ def hashc(p,celda):
     cx=np.floor(p[:,:,0].mean(1)/celda).astype(np.int64); cz=np.floor(p[:,:,2].mean(1)/celda).astype(np.int64)
     h=(cx*73856093 ^ cz*19349663) & 0xffff; return (h/65535.0)
 def col_edif(p,n):
-    h=hashc(p,9.0); alt=p[:,:,1].max(1)
-    base=np.array([[.78,.74,.66],[.70,.68,.64],[.82,.80,.76],[.66,.60,.55],[.72,.76,.78],[.85,.78,.66]])
-    c=base[(h*6).astype(int)%6]*(0.88+0.2*((h*37)%1))[:,None]
-    alta=alt>45; c[alta]=np.array([.55,.65,.74])*(0.9+0.2*((h[alta]*13)%1))[:,None]
-    techo=n[:,1]>0.5; c[techo]*=0.68
+    h=hashc(p,11.0); ah=p[:,:,1].max(1)-alt(p[:,:,0].mean(1),p[:,:,2].mean(1))
+    base=np.array([[.80,.52,.40],[.88,.72,.45],[.92,.86,.70],[.86,.62,.62],[.62,.78,.66],[.60,.74,.88],
+                   [.62,.62,.62],[.93,.93,.90],[.68,.38,.30],[.94,.82,.40],[.40,.55,.78],[.78,.70,.58]])
+    c=base[(h*12).astype(int)%12]*(0.85+0.25*((h*37)%1))[:,None]
+    alta=ah>45; c[alta]=np.array([.45,.58,.72])*(0.85+0.3*((h[alta]*13)%1))[:,None]
+    techo=n[:,1]>0.5; c[techo]=c[techo]*0.55+np.array([.12,.12,.12])
     return np.repeat(c[:,None,:],3,1)
 def col_arb(p,n):
     h=hashc(p,5.0); c=np.array([.12,.33,.10])*(0.7+0.6*h)[:,None]+np.array([0.0,0.03,0.0])

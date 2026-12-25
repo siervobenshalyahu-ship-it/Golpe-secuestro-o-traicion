@@ -1,7 +1,8 @@
 # Tres personajes oscuros (mercenario con casco, pasamontañas, encapuchado con lentes) atados al esqueleto del juego.
 # Uso (desde la raiz del repo): blender -b -P tools/colectivo3d/negros.py -- carpeta_glb carpeta_vistas
 import sys
-ESCALA = (.93, .93, 1.34)
+ESCALA = 1.14
+RADIO = .86
 src = open('tools/colectivo3d/colectivo.py', encoding='utf-8').read().split('\nCOL = dict(')[0]
 exec(compile(src, 'colectivo.py', 'exec'))
 

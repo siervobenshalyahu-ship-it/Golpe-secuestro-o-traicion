@@ -15,15 +15,65 @@ const SPAWN := Vector3(9.8, 62.6, -32.9)   # una calle junto a la Plaza Bolívar
 var objetivo: Node3D = null
 var cargadas: Dictionary = {}
 var pidiendo: Dictionary = {}
-var mat: StandardMaterial3D
+var mat: ShaderMaterial
+var mat_edif: ShaderMaterial
+
+## Color de los vértices + granulado; en los edificios, ventanas por planta en las paredes.
+const SOMBREADOR := """
+shader_type spatial;
+uniform float ventanas = 0.0;
+varying vec3 wpos;
+varying vec3 wn;
+varying vec4 vc;
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruido(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vc = COLOR;
+}
+void fragment() {
+	vec3 base = pow(vc.rgb, vec3(2.2));
+	float grano = ruido(wpos.xz * 0.7) * 0.5 + ruido(wpos.xz * 3.3) * 0.5;
+	base *= 0.86 + 0.28 * grano;
+	float rough = 0.95;
+	if (ventanas > 0.5) {
+		float pared = 1.0 - smoothstep(0.25, 0.6, abs(wn.y));
+		float tramo = abs(wn.x) > abs(wn.z) ? wpos.z : wpos.x;
+		vec2 g = vec2(tramo / 3.3, wpos.y / 3.1);
+		vec2 id = floor(g);
+		vec2 f = fract(g);
+		float ven = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.82) * pared;
+		vec3 vidrio = mix(vec3(0.04, 0.07, 0.11), vec3(0.2, 0.3, 0.4), h21(id * 1.7));
+		float enc = step(0.88, h21(id + 3.0));
+		vidrio = mix(vidrio, vec3(0.75, 0.62, 0.35), enc * 0.6);
+		base = mix(base, vidrio, ven);
+		base *= 1.0 + pared * (1.0 - step(0.08, f.y)) * 0.3;
+		rough = mix(0.95, 0.2, ven);
+		// manchas de lluvia en las paredes
+		base *= 1.0 - pared * 0.18 * ruido(vec2(tramo * 0.9, wpos.y * 0.12));
+	}
+	ALBEDO = base;
+	ROUGHNESS = rough;
+	METALLIC = 0.0;
+}
+"""
 
 
 func _init() -> void:
-	mat = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.95
-	mat.metallic = 0.0
+	var sh := Shader.new()
+	sh.code = SOMBREADOR
+	mat = ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("ventanas", 0.0)
+	mat_edif = ShaderMaterial.new()
+	mat_edif.shader = sh
+	mat_edif.set_shader_parameter("ventanas", 1.0)
 
 
 func _clave(p: Vector3) -> Vector2i:
@@ -95,8 +145,8 @@ func _montar(k: Vector2i, ps: PackedScene) -> void:
 	zona.add_child(raiz)
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		m.material_override = mat
 		var nm: String = str(m.name)
+		m.material_override = mat_edif if nm.begins_with("Edificios") else mat
 		if nm.begins_with("Edificios") or nm.begins_with("Terreno"):
 			m.create_trimesh_collision()
 		else:

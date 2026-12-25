@@ -24,7 +24,7 @@ class M:
         for i, c in enumerate(pts):
             d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
             up = Vector((0, 0, 1)) if abs(d.z) < .9 else Vector((1, 0, 0))
-            u = d.cross(up).normalized(); w = d.cross(u).normalized(); ra, rb = radios[i]; f = []
+            u = d.cross(up).normalized(); w = d.cross(u).normalized(); ra, rb = radios[i]; ra *= globals().get('RADIO', 1.0); rb *= globals().get('RADIO', 1.0); f = []
             for k in range(n):
                 a = 2 * math.pi * (k + .5) / n
                 j = Vector([random.uniform(-jit, jit) * min(ra, rb) for _ in range(3)])
@@ -287,5 +287,6 @@ def guardar(nombre, E):
 
 COL = dict(piel='e3b898', roja='d6193a', roja2='b01430', negro='26262b', oliva='5d6347', bota='4a4538',
            camo=['4d5e38', '6b7c4b', '2f3b25', '8c9c6c', '3e4a2e'])
-ESCALA = (.93, .93, 1.34)
+ESCALA = 1.14
+RADIO = .86
 guardar('colectivo', COL)
