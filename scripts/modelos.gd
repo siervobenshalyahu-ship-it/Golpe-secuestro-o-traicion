@@ -294,6 +294,8 @@ static func _modelo_completo(rol: String, mujer: bool) -> String:
 			return PERSONAJES_RIG + ("miliciana_rig.glb" if mujer else "miliciano_rig.glb")
 		"Militar", "Soldado del ejército":
 			return PERSONAJES_RIG + "soldado_boina_rig.glb"
+		"Soldado EEUU":
+			return PERSONAJES_RIG + "soldado_eeuu_rig.glb"
 	return PERSONAJES_RIG + ("estudiante_mujer_rig.glb" if mujer else "estudiante_rig.glb")
 
 
@@ -337,7 +339,7 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 	var raiz := Node3D.new()
 	esc.rotation.y = PI
 	raiz.add_child(esc)
-	var ejercito := rol == "Militar" or rol == "Soldado del ejército"
+	var ejercito := rol == "Militar" or rol == "Soldado del ejército" or rol == "Soldado EEUU"
 	var caqui := rol == "Miliciano"
 	var colectivo := rol == "Colectivo"
 	var merc := rol == "Mercenario"
@@ -391,7 +393,7 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		ap.tree_entered.connect(func(): _al_entrar(raiz, ap))
 
 	if completo:
-		if rol in ["Miliciano", "Colectivo", "Mercenario", "Militar", "Soldado del ejército"]:
+		if rol in ["Miliciano", "Colectivo", "Mercenario", "Militar", "Soldado del ejército", "Soldado EEUU"]:
 			_arma_colectivo(skel)
 		return raiz
 	var cabeza: Vector3 = Vector3.ZERO

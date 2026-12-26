@@ -204,8 +204,12 @@ MILIA = dict(MILI, modelo='miliciana', sk=['c4967a', 'cfa184', 'b98b6e', 'd6ab8f
 SOLD = dict(modelo='soldado', sk=['d2a47e', 'dcae8e', 'c89a76', 'e2b898'], top=['4d5e38', '6b7c4b', '2f3b25', '8c9c6c', '3e4a2e'], pan=['4d5e38', '6b7c4b', '2f3b25', '8c9c6c', '3e4a2e'],
             bota=['5d6a3e', '4a5632', '6b7c4b'], suela='1c1c20', interior='6b7c4b', puno=['3e4a2e', '4d5e38'], parche=('2b4aa8', 'f1d230'), hombrera='4a5632',
             bolsillo=['5a6a42', '4a5a36'], cinta='8a8a5a', boton='3a4a2a', bolsa='4a5632', pelo=['2f2420', '3a2d27'], gorro='boina', gorro_c=['d6193a', 'c0152f', 'e02a45'], bolsillo_pierna=True)
+SOLDUS = dict(modelo='soldado', sk=['d2a47e', 'dcae8e', 'c89a76', 'e2b898', '8a5a3c'], top=['8b7d5a', 'a39470', '6e6446', 'b5a67e', '5a5238'], pan=['8b7d5a', 'a39470', '6e6446', 'b5a67e', '5a5238'],
+              bota=['6b5a3e', '5a4a32', '7a6a4a'], suela='1c1c20', interior='8b7d5a', puno=['6e6446', '5a5238'], parche=('b22234', '3c3b6e'), hombrera='6e6446',
+              bolsillo=['7b6d4c', '6e6446'], cinta='8a8a5a', boton='4a4430', bolsa='5a5238', pelo=['3a2d27', '5a4030', '8a7050'], gorro='gorra', gorro_c=['8b7d5a', '7a6c4a', '6e6446'], bolsillo_pierna=True)
 guardar('estudiante', EST)
 guardar('estudiante_mujer', ESTM)
 guardar('miliciana', MILIA)
 guardar('miliciano', MILI)
 guardar('soldado_boina', SOLD)
+guardar('soldado_eeuu', SOLDUS)

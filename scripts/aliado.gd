@@ -5,6 +5,7 @@ extends Node3D
 const GRITOS := {
 	"milicia": ["¡Aquí no pasan!", "¡Firmes, defendemos la patria!", "¡Cúbranse, vienen por el este!", "¡Fuego, fuego!", "¡Tumba esa mierda!"],
 	"colectivo": ["¡Este barrio es nuestro!", "¡Tumba esa mierda, mi pana!", "¡No nos vamos a dejar!", "¡Por la calle, por la calle!"],
+	"eeuu": ["¡Apoyo estadounidense, cubran el flanco!", "¡Contacto al frente, fuego!", "¡Estamos con ustedes, vamos!", "¡Aire en camino, aguanten!"],
 	"gente": ["¡Defendamos nuestra casa!", "¡Que viva Venezuela!", "¡Fuera de aquí!", "¡Ayuda, vienen más!", "¡Aaah, cuidado!"],
 }
 
@@ -60,6 +61,9 @@ func _ready() -> void:
 		col_h = Color(0.3 + 0.1 * float(indice % 3), 0.42, 0.62 - 0.1 * float(indice % 3))
 		rol_h = "Civil"
 		arma_h = "k"
+	if rol == "eeuu":
+		col_h = Color(0.55, 0.49, 0.35)
+		rol_h = "Soldado EEUU"
 	if arma_h == "q":
 		arma_h = "r"
 	humano = Modelos.humano(col_h, rol_h, arma_h, rol == "milicia", true)
@@ -196,7 +200,7 @@ func _process(delta: float) -> void:
 				Modelos.anim(humano, "Pistol_Shoot", 0.05)
 
 	# Los milicianos lanzan misiles contra helicópteros y el Dron Nodriza
-	if rol == "milicia":
+	if rol == "milicia" or rol == "eeuu":
 		cd_misil -= delta
 		if cd_misil <= 0.0:
 			var aereo: Node3D = _buscar_aereo()

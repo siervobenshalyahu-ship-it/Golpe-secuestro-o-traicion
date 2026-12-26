@@ -129,6 +129,7 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 		caracas_nodo.objetivo = player
 		if lugar != "caracas":
 			_poner_radar()
+		_aire_aliado()
 
 
 ## Helicópteros (Bell y EC135) y un dron patrullan el cielo de Caracas.
@@ -210,6 +211,7 @@ func cambiar_zona(nuevo: String, n_aa: int) -> void:
 		player.global_position = inicio_cap
 		caracas_nodo.objetivo = player
 		_poner_radar()
+		_aire_aliado()
 	else:
 		player.global_position = Vector3(0.0, 0.1, 16.0)
 	player.yaw = 0.0
@@ -1164,7 +1166,7 @@ func crear_objetivos(tipo: String, n: int, nombre: String, secs: float = 0.0) ->
 	limpiar_objetivos()
 	var base_ang: float = rng.randf() * TAU
 	for k in n:
-		var ang: float = base_ang + TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
+		var ang: float = base_ang + TAU * float(k) / float(maxi(total, 1)) + rng.randf_range(-0.3, 0.3)
 		var r: float = rng.randf_range(9.0, 19.0)
 		var p := Vector3(cos(ang) * r, 0.0, sin(ang) * r)
 		if tipo == "salida" or tipo == "puerta":
@@ -1364,9 +1366,10 @@ func emp(pos: Vector3) -> void:
 func crear_aliados(n: int) -> void:
 	limpiar_aliados()
 	var roles: Array = ["milicia", "colectivo", "milicia", "gente"]
-	for k in n:
+	var total: int = n + clampi(n / 2, 2, 4)      # los últimos son soldados estadounidenses
+	for k in total:
 		var a := Aliado.new()
-		a.setup(str(roles[k % 4]), k)
+		a.setup("eeuu" if k >= n else str(roles[k % 4]), k)
 		add_child(a)
 		var ang: float = TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
 		var r: float = rng.randf_range(7.0, 15.0)
@@ -1374,6 +1377,38 @@ func crear_aliados(n: int) -> void:
 		if caracas_nodo != null and lugar != "caracas":
 			a.position = _ajustar(a.position)
 		aliados.append(a)
+
+
+## Helicópteros y drones aliados que combaten junto al jugador, y soldados estadounidenses de apoyo
+func _aire_aliado() -> void:
+	for n in get_tree().get_nodes_in_group("aliados_aereos"):
+		n.queue_free()
+	if player == null:
+		return
+	# nombre, escala, giro, radio, altura, velocidad, fase, alcance, misil
+	var lista := [
+		["heli_bell", 0.9, PI, 48.0, 30.0, 0.16, 0.0, 95.0, true],
+		["heli_chopper", 0.9, 0.0, 62.0, 38.0, -0.13, 2.1, 95.0, true],
+		["heli_bell", 0.9, PI, 80.0, 46.0, 0.10, 4.2, 100.0, true],
+		["dron", 2.0, 0.0, 14.0, 9.0, 0.5, 0.0, 50.0, false],
+		["dron", 2.0, 0.0, 22.0, 13.0, -0.4, 2.0, 50.0, false],
+		["dron", 2.0, 0.0, 30.0, 11.0, 0.3, 4.0, 50.0, false],
+	]
+	for d in lista:
+		var pa: PatrullaAerea = PatrullaAerea.crear(str(d[0]), float(d[1]), float(d[2]))
+		if pa == null:
+			continue
+		pa.centro = player
+		pa.radio = float(d[3])
+		pa.altura = float(d[4])
+		pa.vel = float(d[5])
+		pa.ang = float(d[6])
+		pa.alcance = float(d[7])
+		pa.con_misil = bool(d[8])
+		pa.ataca = true
+		pa.mundo = self
+		add_child(pa)
+		pa.marcar_aliado()
 
 
 func limpiar_aliados() -> void:
