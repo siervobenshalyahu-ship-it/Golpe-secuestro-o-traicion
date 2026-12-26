@@ -940,6 +940,8 @@ func _process(delta: float) -> void:
 		if amb_t <= 0.0:
 			amb_t = rng.randf_range(1.8, 3.5)
 			Sfx.tocar(self, "disparo", rng.randf_range(-30.0, -22.0))
+	if not idle and player != null and _es_abierto():
+		_ambiente_guerra(delta)
 	var tms: float = float(Time.get_ticks_msec()) * 0.012
 	for i in flicker_lights.size():
 		var l: OmniLight3D = flicker_lights[i]
@@ -952,6 +954,32 @@ func _process(delta: float) -> void:
 			var a: float = rng.randf() * TAU
 			var rr: float = rng.randf_range(50.0, 80.0)
 			spawn_explosion(Vector3(cos(a) * rr, rng.randf_range(1.0, 10.0), sin(a) * rr), rng.randf_range(6.0, 12.0))
+
+
+## Explosiones lejanas y misiles de ambiente alrededor del jugador (baratos: sin luces)
+var exp_t := 2.0
+var misil_amb_t := 6.0
+
+
+func _ambiente_guerra(delta: float) -> void:
+	exp_t -= delta
+	if exp_t <= 0.0:
+		exp_t = rng.randf_range(1.6, 3.8)
+		var a: float = rng.randf() * TAU
+		var rr: float = rng.randf_range(35.0, 110.0)
+		var c: Vector3 = player.global_position
+		spawn_explosion(Vector3(c.x + cos(a) * rr, c.y + rng.randf_range(0.5, 6.0), c.z + sin(a) * rr), rng.randf_range(4.0, 10.0))
+	misil_amb_t -= delta
+	if misil_amb_t <= 0.0:
+		misil_amb_t = rng.randf_range(5.0, 9.0)
+		var c2: Vector3 = player.global_position
+		var a1: float = rng.randf() * TAU
+		var a2: float = a1 + rng.randf_range(-0.8, 0.8)
+		var blanco := Node3D.new()
+		add_child(blanco)
+		blanco.global_position = c2 + Vector3(cos(a2) * rng.randf_range(70.0, 120.0), 0.5, sin(a2) * rng.randf_range(70.0, 120.0))
+		get_tree().create_timer(7.0).timeout.connect(blanco.queue_free)
+		lanzar_misil(c2 + Vector3(cos(a1) * 28.0, 14.0, sin(a1) * 28.0), blanco)
 
 
 # ------------------------------------------------------------------ objetos en el suelo
@@ -1367,6 +1395,8 @@ func crear_aliados(n: int) -> void:
 	limpiar_aliados()
 	var roles: Array = ["milicia", "colectivo", "milicia", "gente"]
 	var total: int = n + clampi(n / 2, 2, 4)      # los últimos son soldados estadounidenses
+	if lugar == "miraflores":
+		total += 6                                 # guardia extra que defiende el Palacio
 	for k in total:
 		var a := Aliado.new()
 		a.setup("eeuu" if k >= n else str(roles[k % 4]), k)
