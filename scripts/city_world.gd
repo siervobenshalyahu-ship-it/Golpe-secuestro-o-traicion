@@ -46,6 +46,22 @@ var calles: Array = []          # puntos de calle (relativos al inicio de la zon
 var inicio_cap := Vector3(0.0, 2.0, 0.0)
 
 
+## Mini mapa de los capítulos (zona, enemigos, aliados, objetivos y salida)
+func _poner_radar() -> void:
+	var viejo := get_node_or_null("CapaRadar")
+	if viejo != null:
+		viejo.queue_free()
+	var capa := CanvasLayer.new()
+	capa.name = "CapaRadar"
+	capa.layer = 5
+	var r := Radar.new()
+	r.mundo = self
+	r.jugador = player
+	r.titulo = {"barrio": "Barrio", "avenida": "Avenida", "miraflores": "Miraflores"}.get(lugar, "Caracas")
+	capa.add_child(r)
+	add_child(capa)
+
+
 func _es_abierto() -> bool:
 	return lugar == "caracas" or ZONAS_CAP.has(lugar)
 
@@ -111,6 +127,8 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 	if caracas_nodo != null:
 		player.position = inicio_caracas if lugar == "caracas" else inicio_cap
 		caracas_nodo.objetivo = player
+		if lugar != "caracas":
+			_poner_radar()
 
 
 ## Helicópteros (Bell y EC135) y un dron patrullan el cielo de Caracas.
@@ -191,6 +209,7 @@ func cambiar_zona(nuevo: String, n_aa: int) -> void:
 	if caracas_nodo != null:
 		player.global_position = inicio_cap
 		caracas_nodo.objetivo = player
+		_poner_radar()
 	else:
 		player.global_position = Vector3(0.0, 0.1, 16.0)
 	player.yaw = 0.0
