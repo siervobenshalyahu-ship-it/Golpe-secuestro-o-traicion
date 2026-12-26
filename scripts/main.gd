@@ -328,7 +328,7 @@ func _combat(i: int, extra: int) -> String:
 		elif route == "prevent":
 			total -= 2
 	total += mini(GameState.get_stat("hidden"), 4)
-	total = maxi(int(round(float(total) * GameState.dif("cant"))), 3)
+	total = maxi(int(round(float(total) * 1.7 * GameState.dif("cant"))), 3)
 
 	var heli: int = maxi(int(cdata["heli"]) + (1 if int(mis["aa"]) > 0 else 0) + (1 if str(mis["lugar"]) == "miraflores" else 0), 1)
 	var queue: Array = []
@@ -337,7 +337,7 @@ func _combat(i: int, extra: int) -> String:
 	for h in heli:
 		queue.insert(int(float(total) * float(h + 1) / float(heli + 1)), "heli")
 
-	var time_total: float = float(mis["tiempo"]) * GameState.dif("tiempo")
+	var time_total: float = float(mis["tiempo"]) * 2.4 * GameState.dif("tiempo")
 	var t_left: float = time_total
 	var cs := {"dead": false}
 	player.died.connect(func(): cs["dead"] = true)

@@ -173,6 +173,7 @@ func _construir(n_aa: int) -> void:
 		salida_pos = _punto_salida()
 		_esparcir_items()
 		_build_antiaereos(n_aa)
+		call_deferred("_build_cobertura")
 		return
 	_build_ground()
 	_build_city()
@@ -942,6 +943,10 @@ func _process(delta: float) -> void:
 			Sfx.tocar(self, "disparo", rng.randf_range(-30.0, -22.0))
 	if not idle and player != null and _es_abierto():
 		_ambiente_guerra(delta)
+		heli_desemb_t -= delta
+		if heli_desemb_t <= 0.0:
+			heli_desemb_t = rng.randf_range(40.0, 60.0)
+			helicoptero_desembarco()
 	var tms: float = float(Time.get_ticks_msec()) * 0.012
 	for i in flicker_lights.size():
 		var l: OmniLight3D = flicker_lights[i]
@@ -1407,6 +1412,89 @@ func crear_aliados(n: int) -> void:
 		if caracas_nodo != null and lugar != "caracas":
 			a.position = _ajustar(a.position)
 		aliados.append(a)
+
+
+## Vehículos, tanques y contenedores de basura repartidos por las calles: sirven para cubrirse (los aliados también los usan)
+func _build_cobertura() -> void:
+	if calles.is_empty():
+		return
+	var tipos: Array = ["truck", "garbage-truck", "firetruck", "van", "delivery", "police", "suv", "sedan", "taxi", "ambulance"]
+	for i in 14:
+		var a: float = rng.randf() * TAU
+		var r: float = rng.randf_range(8.0, 38.0)
+		var p: Vector3 = _ajustar(Vector3(cos(a) * r, 0.0, sin(a) * r))
+		if Vector2(p.x, p.z).length() < 4.0:
+			continue
+		var t: String = tipos[rng.randi() % tipos.size()]
+		var grande: bool = t in ["truck", "garbage-truck", "firetruck", "delivery", "ambulance", "van"]
+		var c: Node3D = _modelo("res://assets/carros/%s.glb" % t, p, rng.randf() * 360.0, -(7.0 if grande else 4.4), true, true)
+		if c != null:
+			cubiertas.append(p)
+	for i in 8:
+		var a2: float = rng.randf() * TAU
+		var r2: float = rng.randf_range(7.0, 30.0)
+		var p2: Vector3 = _ajustar(Vector3(cos(a2) * r2, 0.0, sin(a2) * r2))
+		var cont := Node3D.new()
+		add_child(cont)
+		cont.position = p2
+		cont.rotation.y = rng.randf() * TAU
+		var cuerpo: Node3D = _box(Vector3(1.9, 1.3, 1.0), Vector3(0, 0.65, 0), Color(0.12, 0.34, 0.2), true)
+		cuerpo.reparent(cont, false)
+		cuerpo.position = Vector3(0, 0.65, 0)
+		var tapa: Node3D = _box(Vector3(2.0, 0.12, 1.1), Vector3(0, 1.36, 0), Color(0.08, 0.2, 0.12), false)
+		tapa.reparent(cont, false)
+		tapa.position = Vector3(0, 1.36, 0)
+		cubiertas.append(p2)
+	for i in 3:
+		var a3: float = rng.randf() * TAU
+		var p3: Vector3 = _ajustar(Vector3(cos(a3) * 24.0, 0.0, sin(a3) * 24.0))
+		var tk := Tanque.new()
+		add_child(tk)
+		tk.position = p3
+		tk.rotation.y = rng.randf() * TAU
+		cubiertas.append(p3)
+
+
+## Un helicóptero aliado desciende, aterriza, baja soldados y vuelve a despegar.
+func helicoptero_desembarco() -> void:
+	if player == null or not _es_abierto():
+		return
+	var m: Node3D = Modelos.vehiculo("heli_bell")
+	if m == null:
+		return
+	var a: float = rng.randf() * TAU
+	var suelo: Vector3 = _ajustar(player.global_position + Vector3(cos(a) * 30.0, 0.0, sin(a) * 30.0))
+	var h := Node3D.new()
+	m.scale = Vector3(0.9, 0.9, 0.9)
+	m.rotation.y = PI
+	h.add_child(m)
+	add_child(h)
+	h.global_position = suelo + Vector3(cos(a) * 90.0, 70.0, sin(a) * 90.0)
+	h.look_at(suelo, Vector3.UP)
+	var rotor: Node3D = Modelos.rotor_principal(m)
+	var giro := get_tree().create_tween().set_loops()
+	if rotor != null:
+		giro.tween_property(rotor, "rotation:y", TAU, 0.08).as_relative()
+	Sfx.tocar(self, "canon", -12.0)
+	var tw := get_tree().create_tween()
+	tw.tween_property(h, "global_position", suelo + Vector3(0, 0.15, 0), 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		for k in 4:
+			var al := Aliado.new()
+			al.setup("eeuu", 40 + k)
+			add_child(al)
+			var ang: float = TAU * float(k) / 4.0 + 0.6
+			al.global_position = suelo + Vector3(cos(ang) * 3.5, 0.2, sin(ang) * 3.5)
+			aliados.append(al)
+		Voz.decir("¡Refuerzos en tierra, cubran la zona!", "Radio"))
+	tw.tween_interval(3.5)
+	tw.tween_property(h, "global_position", suelo + Vector3(-cos(a) * 60.0, 80.0, -sin(a) * 60.0), 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		giro.kill()
+		h.queue_free())
+
+
+var heli_desemb_t := 25.0
 
 
 ## Helicópteros y drones aliados que combaten junto al jugador, y soldados estadounidenses de apoyo

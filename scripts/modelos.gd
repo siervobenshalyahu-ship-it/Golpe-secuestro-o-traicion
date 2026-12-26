@@ -393,7 +393,7 @@ static func humano(color: Color, rol: String, _arma: String, lanzamisiles: bool 
 		ap.tree_entered.connect(func(): _al_entrar(raiz, ap))
 
 	if completo:
-		if rol in ["Miliciano", "Colectivo", "Mercenario", "Militar", "Soldado del ejército", "Soldado EEUU"]:
+		if rol in ["Miliciano", "Colectivo", "Mercenario", "Militar", "Soldado del ejército", "Soldado EEUU", "Civil"]:
 			_arma_colectivo(skel)
 		return raiz
 	var cabeza: Vector3 = Vector3.ZERO
