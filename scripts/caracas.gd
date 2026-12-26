@@ -1,11 +1,11 @@
 class_name Caracas
 extends Node3D
-## Caracas real con relieve (4 x 4 km, centro en la Plaza Bolívar) cortada en 64 zonas de 500 m.
+## Caracas real con relieve (4 x 4 km, centro en la Plaza Bolívar) cortada en 256 zonas de 250 m.
 ## Solo se cargan las zonas cercanas al jugador y se sueltan las lejanas, para que el teléfono no se ahogue.
 ## Datos del mapa: © OpenStreetMap (ODbL). Elevación: Copernicus DEM GLO-30 (© DLR e.V. y Airbus). Modelo: TerraPrinter.
 
-const N := 8
-const T := 500.0
+const N := 16
+const T := 250.0
 const L := 4000.0
 const RUTA := "res://assets/caracas/t_%d_%d.glb"
 const CARGAR_RADIO := 1     # 1 = las 9 zonas alrededor (3 x 3)
@@ -14,6 +14,8 @@ const SPAWN := Vector3(9.8, 62.6, -32.9)   # una calle junto a la Plaza Bolívar
 const SPAWN_CUARTEL := Vector3(-1428.1, 115.0, -109.2)   # calle junto al Cuartel de la Montaña 4F (10.5073, -66.9268)
 
 var objetivo: Node3D = null
+var desplaz := Vector3.ZERO          # en los capitulos el mapa se corre para que el inicio quede en el origen
+var spawn_mundo := SPAWN
 var cargadas: Dictionary = {}
 var pidiendo: Dictionary = {}
 var mat: ShaderMaterial
@@ -117,12 +119,12 @@ func _poner_farolas(k: Vector2i, zona: Node3D) -> void:
 		var inst := MultiMeshInstance3D.new()
 		inst.multimesh = mm
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		inst.visibility_range_end = 180.0
+		inst.visibility_range_end = 130.0
 		zona.add_child(inst)
 
 
 func _clave(p: Vector3) -> Vector2i:
-	return Vector2i(int(floor((p.x + L * 0.5) / T)), int(floor((p.z + L * 0.5) / T)))
+	return Vector2i(int(floor((p.x - desplaz.x + L * 0.5) / T)), int(floor((p.z - desplaz.z + L * 0.5) / T)))
 
 
 func _valida(k: Vector2i) -> bool:
@@ -145,10 +147,11 @@ func _process(_delta: float) -> void:
 	if objetivo == null or not is_instance_valid(objetivo):
 		return
 	var gp: Vector3 = objetivo.global_position
-	if gp.y < -40.0:
-		objetivo.global_position = SPAWN
-	elif absf(gp.x) > L * 0.5 - 6.0 or absf(gp.z) > L * 0.5 - 6.0:
-		objetivo.global_position = Vector3(clampf(gp.x, -L * 0.5 + 8.0, L * 0.5 - 8.0), gp.y, clampf(gp.z, -L * 0.5 + 8.0, L * 0.5 - 8.0))
+	var q: Vector3 = gp - desplaz
+	if q.y < -40.0:
+		objetivo.global_position = spawn_mundo
+	elif absf(q.x) > L * 0.5 - 6.0 or absf(q.z) > L * 0.5 - 6.0:
+		objetivo.global_position = desplaz + Vector3(clampf(q.x, -L * 0.5 + 8.0, L * 0.5 - 8.0), q.y, clampf(q.z, -L * 0.5 + 8.0, L * 0.5 - 8.0))
 	var c: Vector2i = _clave(objetivo.global_position)
 	# Soltar las lejanas
 	for k in cargadas.keys():
@@ -185,7 +188,7 @@ func _process(_delta: float) -> void:
 func _montar(k: Vector2i, ps: PackedScene) -> void:
 	var zona := Node3D.new()
 	zona.name = "Zona_%d_%d" % [k.x, k.y]
-	zona.position = Vector3(-L * 0.5 + (float(k.x) + 0.5) * T, 0.0, -L * 0.5 + (float(k.y) + 0.5) * T)
+	zona.position = desplaz + Vector3(-L * 0.5 + (float(k.x) + 0.5) * T, 0.0, -L * 0.5 + (float(k.y) + 0.5) * T)
 	var raiz: Node = ps.instantiate()
 	zona.add_child(raiz)
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):

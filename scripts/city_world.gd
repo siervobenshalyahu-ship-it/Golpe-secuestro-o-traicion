@@ -36,6 +36,66 @@ var salida_pos := Vector3(18.0, 0.0, 0.0)
 var antiaereos: Array = []
 var caracas_nodo: Caracas = null
 var inicio_caracas := Vector3(9.8, 62.6, -32.9)
+## Los capitulos ocurren en Caracas: punto de la ciudad (x, altura del suelo, z) donde empieza cada zona.
+const ZONAS_CAP := {
+	"barrio": Vector3(-1628.0, 109.96, -357.0),
+	"avenida": Vector3(-200.0, 61.96, -40.0),
+	"miraflores": Vector3(-425.0, 49.5, 175.0),
+}
+var calles: Array = []          # puntos de calle (relativos al inicio de la zona) para colocar cosas al aire libre
+var inicio_cap := Vector3(0.0, 2.0, 0.0)
+
+
+func _es_abierto() -> bool:
+	return lugar == "caracas" or ZONAS_CAP.has(lugar)
+
+
+func _cargar_calles() -> void:
+	calles.clear()
+	var f := "res://assets/caracas/calles_zonas.json"
+	if not FileAccess.file_exists(f):
+		return
+	var j = JSON.parse_string(FileAccess.get_file_as_string(f))
+	if j is Dictionary and (j as Dictionary).has(lugar):
+		for q in (j as Dictionary)[lugar]:
+			if absf(float(q[1])) <= 4.0:
+				calles.append(Vector3(float(q[0]), float(q[1]), float(q[2])))
+
+
+## Lleva un punto del antiguo escenario cerrado a una calle cercana de Caracas (con su altura).
+func _ajustar(p: Vector3) -> Vector3:
+	if calles.is_empty():
+		return p
+	var cand: Array = []
+	for c in calles:
+		cand.append([Vector2(c.x - p.x, c.z - p.z).length_squared(), c])
+	cand.sort_custom(func(a, b): return a[0] < b[0])
+	var q: Vector3 = cand[rng.randi() % mini(8, cand.size())][1]
+	return q + Vector3(0.0, 0.2, 0.0)
+
+
+func _punto_salida() -> Vector3:
+	var mejor := Vector3.ZERO
+	var dm := -1.0
+	for c in calles:
+		var d: float = Vector2(c.x, c.z).length()
+		if d >= 55.0 and d <= 100.0 and rng.randf() < 0.1:
+			return c + Vector3(0.0, 0.2, 0.0)
+		if d > dm and d <= 100.0:
+			dm = d
+			mejor = c
+	return mejor + Vector3(0.0, 0.2, 0.0)
+
+
+func _inicio_en_calle() -> Vector3:
+	var mejor := Vector3(0.0, 0.0, 0.0)
+	var dm := 1.0e9
+	for c in calles:
+		var d: float = Vector2(c.x, c.z).length()
+		if d < dm:
+			dm = d
+			mejor = c
+	return mejor + Vector3(0.0, 1.5, 0.0)
 
 
 func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: int = 0) -> void:
@@ -49,7 +109,7 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 	player.position = Vector3(0, 0.1, 0)
 	player.yaw = rng.randf() * TAU
 	if caracas_nodo != null:
-		player.position = inicio_caracas
+		player.position = inicio_caracas if lugar == "caracas" else inicio_cap
 		caracas_nodo.objetivo = player
 
 
@@ -57,7 +117,7 @@ func build(env: Dictionary, pdata: Dictionary, sitio: String = "barrio", n_aa: i
 func _poblar_aire() -> void:
 	if player == null:
 		return
-	var lista := [["heli_bell", 0.9, PI, 170.0, 85.0, 0.10, 0.0], ["heli_chopper", 0.9, 0.0, 230.0, 110.0, -0.08, 2.5], ["dron", 2.0, 0.0, 38.0, 16.0, 0.35, 1.0]]
+	var lista := [["heli_bell", 0.9, PI, 105.0, 65.0, 0.12, 0.0], ["heli_chopper", 0.9, 0.0, 135.0, 80.0, -0.10, 2.5], ["dron", 2.0, 0.0, 38.0, 16.0, 0.35, 1.0]]
 	for d in lista:
 		var pa: PatrullaAerea = PatrullaAerea.crear(str(d[0]), float(d[1]), float(d[2]))
 		if pa == null:
@@ -79,6 +139,21 @@ func _construir(n_aa: int) -> void:
 		add_child(caracas_nodo)
 		caracas_nodo.cargar_inicial(inicio_caracas)
 		call_deferred("_poblar_aire")
+		return
+	if ZONAS_CAP.has(lugar):
+		# Capitulo dentro de Caracas: el mapa real se desplaza para que el inicio de la zona quede en el origen
+		var z: Vector3 = ZONAS_CAP[lugar]
+		caracas_nodo = Caracas.new()
+		caracas_nodo.name = "Caracas"
+		caracas_nodo.desplaz = Vector3(-z.x, -z.y, -z.z)
+		caracas_nodo.spawn_mundo = Vector3(0.0, 3.0, 0.0)
+		add_child(caracas_nodo)
+		caracas_nodo.cargar_inicial(Vector3.ZERO)
+		_cargar_calles()
+		inicio_cap = _inicio_en_calle()
+		salida_pos = _punto_salida()
+		_esparcir_items()
+		_build_antiaereos(n_aa)
 		return
 	_build_ground()
 	_build_city()
@@ -111,8 +186,13 @@ func cambiar_zona(nuevo: String, n_aa: int) -> void:
 	antiaereos.clear()
 	reflectores.clear()
 	lugar = nuevo
+	caracas_nodo = null
 	_construir(n_aa)
-	player.global_position = Vector3(0.0, 0.1, 16.0)
+	if caracas_nodo != null:
+		player.global_position = inicio_cap
+		caracas_nodo.objetivo = player
+	else:
+		player.global_position = Vector3(0.0, 0.1, 16.0)
 	player.yaw = 0.0
 
 
@@ -206,10 +286,10 @@ func _build_environment() -> void:
 	e.fog_light_color = env_data["fog"]
 	e.fog_density = float(env_data["fog_density"])
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	if lugar == "caracas":
+	if _es_abierto():
 		# Más contraste y color para la ciudad abierta: menos luz ambiental, niebla suave y ajuste de imagen
 		e.ambient_light_energy = 0.7
-		e.fog_density = minf(float(env_data["fog_density"]), 0.004)
+		e.fog_density = maxf(minf(float(env_data["fog_density"]), 0.012), 0.008)
 		e.adjustment_enabled = true
 		e.adjustment_contrast = 1.1
 		e.adjustment_saturation = 1.2
@@ -224,7 +304,7 @@ func _build_environment() -> void:
 		# La luna esta donde esta la luz: se calcula la direccion hacia ella
 		sun.rotation_degrees = Vector3(-40.0, 215.0, 0.0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 260.0 if lugar == "caracas" else 90.0
+	sun.directional_shadow_max_distance = 100.0 if _es_abierto() else 90.0
 	add_child(sun)
 	if noche:
 		_crear_noche(sun)
@@ -757,16 +837,10 @@ func spawn_explosion(pos: Vector3, size: float, sonido: bool = true) -> void:
 	m.scale = Vector3.ONE * 0.2
 	add_child(m)
 	m.global_position = pos
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.6, 0.25)
-	light.omni_range = size * 4.0
-	light.light_energy = 4.0
-	m.add_child(light)
 	var tw := m.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(m, "scale", Vector3.ONE * size, 0.5)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.5)
-	tw.tween_property(light, "light_energy", 0.0, 0.5)
 	tw.chain().tween_callback(m.queue_free)
 
 
@@ -838,12 +912,12 @@ func _process(delta: float) -> void:
 	if not idle:
 		avion_t -= delta
 		if avion_t <= 0.0:
-			avion_t = rng.randf_range(24.0, 40.0)
+			avion_t = rng.randf_range(70.0, 110.0)
 			_lanzar_aviones()
 	if not idle:
 		amb_t -= delta
 		if amb_t <= 0.0:
-			amb_t = rng.randf_range(0.3, 0.9)
+			amb_t = rng.randf_range(1.8, 3.5)
 			Sfx.tocar(self, "disparo", rng.randf_range(-30.0, -22.0))
 	var tms: float = float(Time.get_ticks_msec()) * 0.012
 	for i in flicker_lights.size():
@@ -961,13 +1035,12 @@ func soltar_item(tipo: String, pos: Vector3) -> void:
 	lb.outline_size = 10
 	lb.position = Vector3(0, 0.85, 0)
 	n.add_child(lb)
-	var luz := OmniLight3D.new()
-	luz.light_color = col
-	luz.light_energy = 0.9
-	luz.omni_range = 4.0
-	n.add_child(luz)
 	add_child(n)
-	n.global_position = Vector3(pos.x, 0.9, pos.z)
+	if caracas_nodo != null and lugar != "caracas":
+		var q: Vector3 = _ajustar(pos)
+		n.global_position = Vector3(q.x, q.y + 0.9, q.z)
+	else:
+		n.global_position = Vector3(pos.x, 0.9, pos.z)
 	pickups.append(n)
 
 
@@ -1106,7 +1179,7 @@ func _nuevo_objetivo(tipo: String, p: Vector3, nombre: String, secs: float) -> v
 			o.radio = 3.5
 	var nodo := Node3D.new()
 	add_child(nodo)
-	nodo.position = p
+	nodo.position = p if (tipo == "puerta" or tipo == "salida" or caracas_nodo == null) else _ajustar(p)
 	o.nodo = nodo
 	# Columna de luz
 	var pil := MeshInstance3D.new()
@@ -1279,6 +1352,8 @@ func crear_aliados(n: int) -> void:
 		var ang: float = TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
 		var r: float = rng.randf_range(7.0, 15.0)
 		a.position = Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+		if caracas_nodo != null and lugar != "caracas":
+			a.position = _ajustar(a.position)
 		aliados.append(a)
 
 
@@ -1329,6 +1404,8 @@ func _build_antiaereos(n: int) -> void:
 		var ang: float = TAU * (float(k) + 0.5) / float(maxi(n, 1)) + 0.4
 		var r: float = rng.randf_range(13.0, 17.0)
 		a.position = Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+		if caracas_nodo != null and lugar != "caracas":
+			a.position = _ajustar(a.position)
 		antiaereos.append(a)
 
 

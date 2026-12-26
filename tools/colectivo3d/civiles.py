@@ -75,8 +75,11 @@ def construir_civil(E, nombre, arm):
         p.tubo_multi([th + Vector((0, 0, .03)), ca, fo + Vector((0, 0, fin + .03))], [(.13, .13), (.105, .105), (.092, .092)], pan, ['thigh_' + l, 'thigh_' + l, 'calf_' + l], 10)
         p.hueso('calf_' + l)
         if E.get('raya'):
-            p.cajao(th + lat * sg * .125 + Vector((0, 0, -.03)), ex3, (.012, .09, .36), E['raya'], 1.0)
-            p.cajao(ca + lat * sg * .102 + Vector((0, 0, .0)), ex3, (.012, .08, .36), E['raya'], 1.0)
+            # La raya va pegada a cada pierna y atada al hueso que le toca (antes quedaba flotando y atada a la pantorrilla)
+            p.hueso('thigh_' + l)
+            p.cajao((th + ca) * .5 + lat * sg * .094, ex3, (.012, .08, .3), E["raya"], 1.0)
+            p.hueso('calf_' + l)
+            p.cajao((ca + fo) * .5 + lat * sg * .078 + Vector((0, 0, .04)), ex3, (.012, .07, .26), E["raya"], 1.0)
         if E.get('dobladillo'):
             p.tubo([fo + Vector((0, 0, fin + .06)), fo + Vector((0, 0, fin - .02))], [(.098, .103)] * 2, E['dobladillo'], 10, .006)
         sh = .19 if larga else .08

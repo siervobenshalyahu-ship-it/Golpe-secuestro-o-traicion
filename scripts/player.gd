@@ -248,7 +248,7 @@ func _build_camera() -> void:
 	spring.add_excluded_object(get_rid())
 	camera = Camera3D.new()
 	camera.fov = 70.0
-	camera.far = 220.0
+	camera.far = 170.0
 	spring.add_child(camera)
 	camera.current = true
 

@@ -1,6 +1,6 @@
 import json,struct,sys,os,numpy as np
 from leer import cargar
-SX=19997.2; SY=13331.5; G=66.7; N=8; L=4000.0; T=L/N
+SX=19997.2; SY=13331.5; G=66.7; N=16; L=4000.0; T=L/N
 o,_=cargar()
 def tris(name):
     p=o[name][0].astype(np.float64).reshape(-1,3,3)
@@ -36,7 +36,7 @@ def alt(x,z):
     b2=h11+(h01-h11)*(1-fx)+(h10-h11)*(1-fz)
     r2=np.where(fx+fz<=1,b1,b2)
     return np.where(A,r1,r2)
-def partir(p,maxl=18.0,veces=4):
+def partir(p,maxl=26.0,veces=4):
     for _ in range(veces):
         e=np.stack([np.linalg.norm(p[:,1]-p[:,0],axis=1),np.linalg.norm(p[:,2]-p[:,1],axis=1),np.linalg.norm(p[:,0]-p[:,2],axis=1)],1)
         m=e.max(1)>maxl
@@ -84,6 +84,10 @@ def unir(lista):
     if not lista: return None
     return tuple(np.concatenate([l[i] for l in lista]) for i in range(3))
 PL=unir(P); ED=unir(V_ed); AR=unir(V_ar)
+# Menos arboles (mitad): se descartan las celdas de 8 m pares
+_c=AR[0].mean(1); _cx=np.floor(_c[:,0]/8).astype(np.int64); _cz=np.floor(_c[:,2]/8).astype(np.int64)
+_k=((_cx*73856093)^(_cz*19349663))%2==0
+print([a.shape for a in AR]); AR=tuple(a[_k] for a in AR)
 def col_terr():
     ny=TERR_N[:,1]; roca=np.array([.46,.39,.31]); pasto=np.array([.33,.39,.25]); k=np.clip((0.86-ny)/0.2,0,1)[:,None]
     c=pasto*(1-k)+roca*k; return np.repeat(c[:,None,:],3,1)
@@ -125,6 +129,8 @@ for ix in range(N):
         ms.append(('Planos',pos,nrm,col))
         if se.any(): ms.append(('Edificios',ED[0][se],ED[1][se],ED[2][se]))
         if sa.any(): ms.append(('Arboles',AR[0][sa],AR[1][sa],AR[2][sa]))
+        ms=[m for m in ms if len(m[1])>0]
+        if not ms: continue
         glb(f'tiles/t_{ix}_{iz}.glb',ms,centro)
         tot+=os.path.getsize(f'tiles/t_{ix}_{iz}.glb')
 print('MB',tot/1e6, 'tris edificios',len(ED[0]),'planos',len(PL[0]),'arboles',len(AR[0]))

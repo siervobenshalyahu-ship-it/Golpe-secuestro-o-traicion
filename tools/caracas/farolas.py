@@ -4,7 +4,7 @@ sys.path.insert(0,'tools/caracas')
 from PIL import Image,ImageDraw
 src=open('tools/caracas/minimapa.py').read().split('img=Image.new')[0]
 exec(src)
-T=500.0;L=4000.0;R=2.0;G=int(L/R)   # celdas de 2 m
+T=250.0;L=4000.0;R=2.0;G=int(L/R)   # celdas de 2 m
 mask=Image.new('L',(G,G),0);d=ImageDraw.Draw(mask)
 ys=np.full((G,G),np.nan,np.float32)
 for fn in sorted(glob.glob('assets/caracas/t_*.glb')):
@@ -51,3 +51,21 @@ for k in idx:
     n+=1
 json.dump(out,open('assets/caracas/farolas.json','w'),separators=(',',':'))
 print('farolas',n,'zonas',len(out))
+
+# ---- puntos de calle alrededor de cada zona de capitulo (coordenadas relativas al punto de inicio)
+ZONAS={'barrio':(-1628.0,109.96,-357.0),'avenida':(-200.0,61.96,-40.0),'miraflores':(-425.0,49.5,175.0)}
+sal={}
+for nom,(cx,gy,cz) in ZONAS.items():
+    pts=[]
+    for rad in (110,170,260):
+        pts=[]
+        x0=int((cx-rad+L/2)/R);x1=int((cx+rad+L/2)/R);z0=int((cz-rad+L/2)/R);z1=int((cz+rad+L/2)/R)
+        for iz in range(max(z0,0),min(z1,G-1),3):
+            for ix in range(max(x0,0),min(x1,G-1),3):
+                if not m[iz,ix] or np.isnan(ys[iz,ix]): continue
+                x=ix*R+R/2-L/2-cx; z=iz*R+R/2-L/2-cz
+                if x*x+z*z>rad*rad: continue
+                pts.append([round(float(x),1),round(float(ys[iz,ix]-gy),2),round(float(z),1)])
+        if len(pts)>=60: break
+    sal[nom]=pts; print(nom,len(pts))
+json.dump(sal,open('assets/caracas/calles_zonas.json','w'),separators=(',',':'))

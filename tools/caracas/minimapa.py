@@ -1,6 +1,6 @@
 import json,struct,glob,numpy as np
 from PIL import Image,ImageDraw
-T=500.0;N=8;L=4000.0;PX=2048;K=PX/L
+T=250.0;N=16;L=4000.0;PX=2048;K=PX/L
 def leer(p):
     f=open(p,'rb').read()
     cl=struct.unpack('<I',f[12:16])[0]; j=json.loads(f[20:20+cl]); bl=struct.unpack('<I',f[20+cl:24+cl])[0]; b=f[28+cl:28+cl+bl]
