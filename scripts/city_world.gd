@@ -1371,7 +1371,7 @@ func crear_aliados(n: int) -> void:
 		var a := Aliado.new()
 		a.setup("eeuu" if k >= n else str(roles[k % 4]), k)
 		add_child(a)
-		var ang: float = TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
+		var ang: float = TAU * float(k) / float(maxi(total, 1)) + rng.randf_range(-0.3, 0.3)
 		var r: float = rng.randf_range(7.0, 15.0)
 		a.position = Vector3(cos(ang) * r, 0.0, sin(ang) * r)
 		if caracas_nodo != null and lugar != "caracas":
