@@ -1194,7 +1194,7 @@ func crear_objetivos(tipo: String, n: int, nombre: String, secs: float = 0.0) ->
 	limpiar_objetivos()
 	var base_ang: float = rng.randf() * TAU
 	for k in n:
-		var ang: float = base_ang + TAU * float(k) / float(maxi(total, 1)) + rng.randf_range(-0.3, 0.3)
+		var ang: float = base_ang + TAU * float(k) / float(maxi(n, 1)) + rng.randf_range(-0.3, 0.3)
 		var r: float = rng.randf_range(9.0, 19.0)
 		var p := Vector3(cos(ang) * r, 0.0, sin(ang) * r)
 		if tipo == "salida" or tipo == "puerta":
