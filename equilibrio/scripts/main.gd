@@ -226,7 +226,7 @@ func _update_play(dt: float) -> void:
 				wr += 1.0
 	var bias := (wr - wl) * 0.5
 	gust = sin(clock * 0.7) * 0.5 * minf(1.0, float(lvl) * 0.04)
-	var unstable := 2.5 + float(lvl) * 0.012
+	var unstable := 1.6 + float(lvl) * 0.03
 	var acc := unstable * sin(theta) + ctrl * 7.0 + bias + gust
 	omega += acc * dt
 	omega -= omega * 1.2 * dt
