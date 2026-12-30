@@ -63,6 +63,22 @@ jobs:
           godot --headless --verbose --export-release "Web" build/web/index.html
           ls -la build/web
 
+      - name: Prueba de ejecución (sin pantalla)
+        run: |
+          godot --headless --path . --quit-after 400 > run.log 2>&1 || true
+          head -40 run.log
+          if grep -qi "SCRIPT ERROR\|Parse Error" run.log; then echo "::error::Errores al ejecutar"; exit 1; fi
+
+      - name: Guardar la versión web en la rama web-prueba
+        run: |
+          cd build/web
+          git init -q -b web-prueba
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git commit -q -m "Versión web de prueba"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" web-prueba
+
       - name: Exportar el APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/equilibrio/debug.keystore
